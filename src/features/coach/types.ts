@@ -122,6 +122,17 @@ export const coachReviewFromRow = (row: any): CoachReview => ({
 
 export const COACH_REVIEW_COLUMNS = "id, coach_id, player_id, rating, body, created_at, updated_at";
 
+/**
+ * A coach's location is public, and the GPS fix is wherever they were standing when they tapped
+ * "Use my location" - often their home. Two decimal places is about a kilometre: close enough to
+ * sort coaches by distance, too coarse to find a front door. The database rounds as well
+ * (trg_round_coach_coords), so older app versions and the approval function are covered too.
+ */
+export const roundCoachCoords = (lat: number, lng: number): { lat: number; lng: number } => ({
+  lat: Math.round(lat * 100) / 100,
+  lng: Math.round(lng * 100) / 100,
+});
+
 /** Great-circle distance between two points, in kilometres. */
 export const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }): number => {
   const earthRadiusKm = 6371;

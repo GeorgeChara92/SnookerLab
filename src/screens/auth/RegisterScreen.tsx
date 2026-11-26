@@ -27,6 +27,7 @@ import {
 } from "../../constants/profileOptions";
 import { cleanHandle, handleProblem, suggestHandle } from "../../features/community/handle";
 import { submitCoachApplication } from "../../features/coach/applications";
+import { roundCoachCoords } from "../../features/coach/types";
 import { getAuthErrorMessage } from "../../utils/authErrors";
 import { HIT_TARGET, RADIUS, SCRIM, SPACING } from "../../constants";
 
@@ -155,7 +156,7 @@ export const RegisterScreen = ({ navigation }: Props) => {
       const { latitude, longitude } = position.coords;
       const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
       const label = place ? [place.city ?? place.subregion, place.region ?? place.country].filter(Boolean).join(", ") : null;
-      setCoachCoords({ lat: latitude, lng: longitude });
+      setCoachCoords(roundCoachCoords(latitude, longitude));
       if (label) setCoachLocation(label.slice(0, LOCATION_LIMIT));
     } catch {
       setProblem({ message: "Could not get your location. Check your connection and try again." });

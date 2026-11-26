@@ -7,7 +7,7 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { useDialog } from "../../components/ui/DialogProvider";
 import { useAuthStore } from "../../store";
 import { fetchMyCoachApplication, submitCoachApplication } from "../../features/coach/applications";
-import type { CoachApplication } from "../../features/coach/types";
+import { roundCoachCoords, type CoachApplication } from "../../features/coach/types";
 import { FONTS, HIT_TARGET, RADIUS, SPACING } from "../../constants";
 
 import { useShallow } from "zustand/react/shallow";
@@ -75,7 +75,7 @@ export const ApplyToCoachScreen = () => {
       const { latitude, longitude } = position.coords;
       const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
       const label = place ? [place.city ?? place.subregion, place.region ?? place.country].filter(Boolean).join(", ") : null;
-      setCoords({ lat: latitude, lng: longitude });
+      setCoords(roundCoachCoords(latitude, longitude));
       if (label) setLocation(label.slice(0, LOCATION_LIMIT));
     } catch {
       dialog.alert({ title: "Could not get your location", message: "Check your connection and try again." });

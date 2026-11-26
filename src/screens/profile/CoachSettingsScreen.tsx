@@ -5,6 +5,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
+import { roundCoachCoords } from "../../features/coach/types";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useDialog } from "../../components/ui/DialogProvider";
 import { useAuthStore } from "../../store";
@@ -128,7 +129,7 @@ export const CoachSettingsScreen = () => {
       const { latitude, longitude } = position.coords;
       const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
       const label = place ? [place.city ?? place.subregion, place.region ?? place.country].filter(Boolean).join(", ") : null;
-      setCoords({ lat: latitude, lng: longitude });
+      setCoords(roundCoachCoords(latitude, longitude));
       if (label) setLocation(label.slice(0, LOCATION_LIMIT));
     } catch {
       dialog.alert({ title: "Could not get your location", message: "Check your connection and try again." });

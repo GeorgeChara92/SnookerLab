@@ -5,6 +5,7 @@ import {
   generateWeeklySlots,
   isSessionLive,
   openSlots,
+  roundCoachCoords,
   type CoachBooking,
   type CoachSlot,
 } from "../types";
@@ -110,6 +111,19 @@ describe("distance between two coordinates", () => {
     const london = { lat: 51.5074, lng: -0.1278 };
     expect(distanceKm(manchester, london)).toBeGreaterThan(255);
     expect(distanceKm(manchester, london)).toBeLessThan(265);
+  });
+});
+
+describe("a coach's public location", () => {
+  it("is rounded to about a kilometre, never more than ~0.8km from the real spot", () => {
+    const home = { lat: 53.480812, lng: -2.242631 };
+    const shown = roundCoachCoords(home.lat, home.lng);
+    expect(shown).toEqual({ lat: 53.48, lng: -2.24 });
+    expect(distanceKm(home, shown)).toBeLessThan(0.8);
+  });
+
+  it("rounds southern and western coordinates the same way", () => {
+    expect(roundCoachCoords(-33.86882, 151.20929)).toEqual({ lat: -33.87, lng: 151.21 });
   });
 });
 
