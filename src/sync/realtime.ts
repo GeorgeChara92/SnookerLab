@@ -169,18 +169,39 @@ export const startRealtime = (userId: string) => {
     }
   );
 
-  next.subscribe((status) => {
-    if (status === "SUBSCRIBED") {
-      // The first connection follows the sign-in fetch, so there is nothing to catch up on.
-      // A later one means the connection dropped, and this device may have missed something.
-      if (hasConnectedOnce) void refreshEverything();
-      hasConnectedOnce = true;
-    } else if (status === "CHANNEL_ERROR") {
-      console.warn("Live sync could not connect; the app will still refresh when it is opened.");
-    }
-  });
-
   channel = next;
+
+  // Join only once the saved sign-in has loaded (and been renewed, if it expired while the app was
+  // closed). On a cold start this runs straight from the saved user id, before Supabase has read the
+  // session back - and a channel that joins without the token joins as a signed-out visitor. The
+  // server then filters out every private change (friend requests, messages, bookings) for the life
+  // of that channel; the token arriving a moment later does not lift it. Tested against the live
+  // project on 2026-11-26: joined early, a friend request never arrived; joined after, it did.
+  void (async () => {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (channel !== next) return; // signed out or switched account meanwhile
+    if (!token || data.session?.user.id !== userId) {
+      // Drop the unjoined channel so the next sign-in event (which calls startRealtime again) builds
+      // a fresh one instead of returning early on this one.
+      console.warn("Live sync is waiting for a sign-in; the app will still refresh when it is opened.");
+      stopRealtime();
+      return;
+    }
+    await supabase.realtime.setAuth(token);
+    if (channel !== next) return;
+
+    next.subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        // The first connection follows the sign-in fetch, so there is nothing to catch up on.
+        // A later one means the connection dropped, and this device may have missed something.
+        if (hasConnectedOnce) void refreshEverything();
+        hasConnectedOnce = true;
+      } else if (status === "CHANNEL_ERROR") {
+        console.warn("Live sync could not connect; the app will still refresh when it is opened.");
+      }
+    });
+  })();
 };
 
 export const stopRealtime = () => {

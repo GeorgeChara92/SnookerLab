@@ -88,10 +88,11 @@ export const CustomRoutineScreen = () => {
         <Pressable
           onPress={() =>
             author
-              ? (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId: author.id } })
+              ? (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId: author.id }, initial: false })
               : (navigation as any).navigate("Community", {
                   screen: "SharedRoutine",
                   params: { id: routine.sourceSharedId },
+                  initial: false,
                 })
           }
           accessibilityRole="button"
@@ -137,7 +138,7 @@ export const CustomRoutineScreen = () => {
             navigation.navigate("RoutineLeaderboard", { routineKey: leaderboardKeyFor(routine)!, name: routine.name })
           }
           onOpenPlayer={(userId) =>
-            (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId } })
+            (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId }, initial: false })
           }
         />
       ) : null}

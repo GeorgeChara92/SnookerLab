@@ -60,7 +60,7 @@ export const RoutineLeaderboardScreen = () => {
   const openPlayer = (userId: string) => {
     const routes: string[] = navigation.getState?.()?.routeNames ?? [];
     if (routes.includes("PlayerProfile")) navigation.navigate("PlayerProfile", { userId });
-    else navigation.navigate("Community", { screen: "PlayerProfile", params: { userId } });
+    else navigation.navigate("Community", { screen: "PlayerProfile", params: { userId }, initial: false });
   };
 
   const mine = entries?.find((entry) => entry.profile.id === me);

@@ -258,7 +258,7 @@ export const RoutineCategoriesScreen = () => {
               leaderboard.
             </Text>
             <Pressable
-              onPress={() => (navigation as any).navigate("Community", { screen: "RoutineLibrary" })}
+              onPress={() => (navigation as any).navigate("Community", { screen: "RoutineLibrary", initial: false })}
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.newButton,

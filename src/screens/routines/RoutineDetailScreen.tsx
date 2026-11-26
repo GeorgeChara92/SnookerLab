@@ -265,7 +265,7 @@ export const RoutineDetailScreen = () => {
                 (navigation as any).navigate("RoutineLeaderboard", { routineKey: routine.id, name: routine.name })
               }
               onOpenPlayer={(userId) =>
-                (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId } })
+                (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId }, initial: false })
               }
             />
           </View>
