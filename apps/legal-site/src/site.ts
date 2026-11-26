@@ -1,5 +1,7 @@
 export const SUPPORT_EMAIL = "support@snookeredapp.com";
 export const SITE_URL = "https://snookeredapp.com";
+/** The App Store listing. No country in the path, so Apple opens each visitor's own store. */
+export const APP_STORE_URL = "https://apps.apple.com/app/snookered/id6761587574";
 
 export type RouteMeta = { path: string; title: string; description: string };
 
@@ -8,7 +10,7 @@ export const ROUTES: RouteMeta[] = [
     path: "/",
     title: "Snookered · Snooker scoring, practice and club app",
     description:
-      "Score matches ball by ball, practise with purpose, track your progress, get coaching from a clip of your own game, play your mates and follow the pro tour live. Coming soon to iPhone.",
+      "Score matches ball by ball, practise with purpose, track your progress, get coaching from a clip of your own game, play your mates and follow the pro tour live. Out now on iPhone.",
   },
   {
     path: "/scoring",

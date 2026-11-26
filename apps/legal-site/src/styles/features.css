@@ -1332,3 +1332,16 @@
     justify-self: center;
   }
 }
+
+/* After launch: the App Store badge and the Android testers note, where the sign-up form was. */
+.launch-get {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.launch-get .launch-note a {
+  color: var(--chalk);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -42,7 +42,7 @@ export default function AllFeatures() {
           </div>
         </div>
       </section>
-      <Cta title="See it for yourself." body="Snookered is coming to iPhone. Want to know when it lands? Get in touch." />
+      <Cta title="See it for yourself." body="Snookered is out now on iPhone and free to download. Questions? Get in touch." />
     </>
   );
 }

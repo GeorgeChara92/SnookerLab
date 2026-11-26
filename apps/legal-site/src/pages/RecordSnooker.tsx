@@ -148,7 +148,7 @@ export default function RecordSnooker() {
         </div>
       </section>
 
-      <Cta title="No more guessing the replace." body="Snookered is coming to iPhone. Want to know when it lands? Get in touch." />
+      <Cta title="No more guessing the replace." body="Snookered is out now on iPhone. Questions about Record a Snooker? Get in touch." />
     </>
   );
 }

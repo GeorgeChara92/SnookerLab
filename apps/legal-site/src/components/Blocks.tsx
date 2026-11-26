@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Check, Minus, Plus } from "lucide-react";
 import { Phone } from "./Phone";
-import type { Screen } from "../site";
+import { APP_STORE_URL, type Screen } from "../site";
 
 /**
  * Fades content up once as it comes on screen. The hidden state is CSS on <html class="js">
@@ -275,7 +275,7 @@ export function Faq({ items }: { items: { q: string; a: ReactNode }[] }) {
 
 export function Cta({
   title = "See you at the table.",
-  body = "Snookered is coming to iPhone. Questions in the meantime? We read every message.",
+  body = "Snookered is out now on iPhone. Questions? We read every message.",
 }: {
   title?: string;
   body?: string;
@@ -288,15 +288,12 @@ export function Cta({
             <h2 className="display-l">{title}</h2>
             <p className="lead">{body}</p>
             <div className="cta-actions">
-              <span className="store on-dark" aria-label="Coming soon to the App Store">
+              <a className="store on-dark" href={APP_STORE_URL} aria-label="Download on the App Store">
                 <AppleLogo />
                 <span>
-                  <small>Coming soon to</small>{" "}the App Store
+                  <small>Download on</small>{" "}the App Store
                 </span>
-              </span>
-              <Link className="btn btn-primary" to="/#launch">
-                Get notified at launch <Arrow />
-              </Link>
+              </a>
               <Link className="btn btn-ghost" to="/support">
                 Get in touch <Arrow />
               </Link>

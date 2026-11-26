@@ -1,11 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Check, Mail } from "lucide-react";
-import { Link } from "react-router";
-import { joinLaunchList, looksLikeEmail, type Platform } from "../launchList";
+import { Mail } from "lucide-react";
 import { Phone } from "./Phone";
-import { Reveal } from "./Blocks";
-import { type Screen } from "../site";
+import { AppleLogo, Reveal } from "./Blocks";
+import { APP_STORE_URL, SUPPORT_EMAIL, type Screen } from "../site";
 
 type Stop = { screen: Screen; label: string; caption: string; alt: string };
 
@@ -137,130 +135,38 @@ export function CoreLoop() {
 }
 
 /**
- * The launch list: an email, and optionally which phone, saved straight to the list we email on
- * launch day (see launchList.ts). A hidden field catches form-filling bots, which get the same
- * "you're on the list" without anything being saved.
+ * Where to get the app, now it is out: the App Store badge, and the way in for Android players while
+ * the Play Store version waits on its 12 testers. Kept under its old name and the #launch anchor so
+ * every page and link that pointed at the sign-up still lands here.
  */
 export function LaunchList() {
-  const [email, setEmail] = useState("");
-  const [platform, setPlatform] = useState<Platform | null>(null);
-  const [trap, setTrap] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "done">("idle");
-  const [error, setError] = useState<string | null>(null);
-
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
-    if (state === "sending") return;
-    if (!looksLikeEmail(email)) {
-      setError("That email address doesn't look right.");
-      return;
-    }
-    setError(null);
-    setState("sending");
-    if (trap) {
-      setState("done");
-      return;
-    }
-    try {
-      await joinLaunchList(email, platform, window.location.pathname);
-      setState("done");
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Please try again.");
-      setState("idle");
-    }
-  };
-
   return (
     <section className="section launch-section" id="launch">
       <div className="wrap">
         <Reveal className="launch dark">
           <div className="launch-copy">
-            <p className="eyebrow">Coming soon to iPhone</p>
+            <p className="eyebrow">Out now on iPhone</p>
             <h2 className="display-l">Your next session starts here.</h2>
             <p className="lead">
-              Matches, practice, coaching, your club - Snookered brings it all together. Be first on the table: leave
-              your email and we will tell you the day it lands.
+              Matches, practice, coaching, your club - Snookered brings it all together. Free to download, and every
+              routine, guide and the Pro Tour stay free for everyone.
             </p>
           </div>
-          {state === "done" ? (
-            <div className="launch-done" role="status">
-              <span className="launch-done-mark" aria-hidden="true">
-                <Check strokeWidth={2.5} />
+          <div className="launch-get">
+            <a className="store on-dark" href={APP_STORE_URL} aria-label="Download on the App Store">
+              <AppleLogo />
+              <span>
+                <small>Download on</small>{" "}the App Store
               </span>
-              <div>
-                <p className="launch-done-title">You're on the list.</p>
-                <p className="launch-note-text">
-                  We'll email {email.trim()} the day Snookered is out. Nothing else.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <form className="launch-form" onSubmit={send} noValidate>
-              <label htmlFor="launch-email">Your email</label>
-              <div className="launch-row">
-                <input
-                  id="launch-email"
-                  type="email"
-                  name="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? "launch-error" : undefined}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    if (error) setError(null);
-                  }}
-                />
-                <button type="submit" className="btn btn-primary" disabled={state === "sending"}>
-                  {state === "sending" ? "Adding you..." : "Get notified at launch"}
-                  {state === "sending" ? null : <ArrowRight aria-hidden="true" strokeWidth={2} className="arrow" />}
-                </button>
-              </div>
-              {/* Hidden from people; a bot that fills every field fills this one too. */}
-              <div className="launch-trap" aria-hidden="true">
-                <label htmlFor="launch-website">Website</label>
-                <input
-                  id="launch-website"
-                  type="text"
-                  name="website"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={trap}
-                  onChange={(event) => setTrap(event.target.value)}
-                />
-              </div>
-              <fieldset className="launch-phone">
-                <legend>Your phone (optional)</legend>
-                {(["iphone", "android"] as const).map((value) => (
-                  <label key={value} className={platform === value ? "on" : undefined}>
-                    <input
-                      type="radio"
-                      name="platform"
-                      value={value}
-                      checked={platform === value}
-                      onChange={() => setPlatform(value)}
-                      onClick={() => platform === value && setPlatform(null)}
-                    />
-                    {value === "iphone" ? "iPhone" : "Android"}
-                  </label>
-                ))}
-              </fieldset>
-              {error ? (
-                <p className="launch-error" id="launch-error" role="alert">
-                  {error}
-                </p>
-              ) : null}
-              <p className="launch-note">
-                <Mail aria-hidden="true" strokeWidth={1.75} />
-                <span>
-                  We'll only use your email to tell you about the launch, and you can ask us to remove it at any
-                  time. See our <Link to="/privacy">Privacy Policy</Link>.
-                </span>
-              </p>
-            </form>
-          )}
+            </a>
+            <p className="launch-note">
+              <Mail aria-hidden="true" strokeWidth={1.75} />
+              <span>
+                On Android? We're getting Snookered onto Google Play and need testers. Email{" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> to try it early.
+              </span>
+            </p>
+          </div>
         </Reveal>
       </div>
     </section>

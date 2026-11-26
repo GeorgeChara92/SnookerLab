@@ -111,7 +111,7 @@ export default function ProTour() {
       />
         </div>
       </section>
-      <Cta title="Follow the tour your way." body="Snookered is coming to iPhone. Want to know when it lands, or have a question about the pro tour? Get in touch." />
+      <Cta title="Follow the tour your way." body="Snookered is out now on iPhone. A question about the pro tour? Get in touch." />
     </>
   );
 }

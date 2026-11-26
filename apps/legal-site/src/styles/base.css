@@ -287,6 +287,12 @@ h4 {
   line-height: 1.1;
   font-weight: 600;
   font-size: 17px;
+  text-decoration: none;
+}
+
+.store span,
+.store small {
+  text-decoration: none;
 }
 
 .store small {

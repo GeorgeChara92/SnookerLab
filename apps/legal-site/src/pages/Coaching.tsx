@@ -90,7 +90,7 @@ export default function Coaching() {
         </div>
       </section>
 
-      <Cta title="Get better, faster." body="Snookered is coming to iPhone. Coach and want to be listed at launch? Get in touch." />
+      <Cta title="Get better, faster." body="Snookered is out now on iPhone. Coach and want to be listed? Get in touch." />
     </>
   );
 }

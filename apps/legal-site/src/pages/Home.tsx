@@ -7,7 +7,7 @@ import { LiveBoard } from "../components/Scoreboard";
 import { Scorer } from "../components/Scorer";
 import { AppTour, LaunchList } from "../components/Tour";
 import { AppleLogo, Arrow, Reveal } from "../components/Blocks";
-import { PLANS, type Screen } from "../site";
+import { APP_STORE_URL, PLANS, type Screen } from "../site";
 
 function Hero() {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,9 +33,9 @@ function Hero() {
             </p>
           </Reveal>
           <Reveal delay={0.16} className="hero-actions">
-            <a className="btn btn-primary hero-cta" href="#launch">
+            <a className="btn btn-primary hero-cta" href={APP_STORE_URL}>
               <AppleLogo />
-              Coming soon to iPhone
+              Download on the App Store
             </a>
             <a className="btn btn-ghost" href="#film">
               Watch the film <Arrow />

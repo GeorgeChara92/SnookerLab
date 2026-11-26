@@ -102,7 +102,7 @@ export function Scoring() {
         aside={<LiveBoard />}
       />
       <FeatureStory stories={stories} />
-      <Cta title="Rack them up." body="Snookered is coming to iPhone. Want to know when it lands, or have a question about scoring? Get in touch." />
+      <Cta title="Rack them up." body="Snookered is out now on iPhone. A question about scoring? Get in touch." />
     </>
   );
 }
@@ -198,7 +198,7 @@ export function Practice() {
         aside={<RoutineBuilderDemo />}
       />
       <FeatureStory stories={stories} />
-      <Cta title="Chalk up." body="Snookered is coming to iPhone. Questions about routines or the coach? We read every message." />
+      <Cta title="Chalk up." body="Snookered is out now on iPhone. Questions about routines or the coach? We read every message." />
     </>
   );
 }
@@ -302,7 +302,7 @@ export function Community() {
           </div>
         </div>
       </section>
-      <Cta title="Bring your club." body="Snookered is coming to iPhone. Want to set it up for your league? Tell us about it." />
+      <Cta title="Bring your club." body="Snookered is out now on iPhone. Want to set it up for your league? Tell us about it." />
     </>
   );
 }

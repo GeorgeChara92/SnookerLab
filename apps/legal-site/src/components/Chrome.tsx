@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { MORE_NAV, NAV, SUPPORT_EMAIL } from "../site";
+import { APP_STORE_URL, MORE_NAV, NAV, SUPPORT_EMAIL } from "../site";
 
 function Brand() {
   return (
@@ -45,9 +45,9 @@ export function Header() {
           ))}
         </nav>
         <div className="header-end">
-          <Link className="btn btn-primary header-cta" to="/#launch">
-            Get notified
-          </Link>
+          <a className="btn btn-primary header-cta" href={APP_STORE_URL}>
+            Download
+          </a>
           <button
             type="button"
             className={`menu-button ${open ? "open" : ""}`}
@@ -99,7 +99,7 @@ export function Footer() {
       <div className="wrap footer-inner">
         <div className="footer-brand">
           <Brand />
-          <p>The snooker app for scoring, practice and playing your friends. Coming soon to iPhone.</p>
+          <p>The snooker app for scoring, practice and playing your friends. Out now on iPhone.</p>
         </div>
         <nav className="footer-cols" aria-label="Footer">
           <div>
