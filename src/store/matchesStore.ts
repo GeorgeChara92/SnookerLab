@@ -206,7 +206,7 @@ const pushFrameSync = async (job: FrameSync) => {
 
   if (frameError) {
     if (isMissingTableError(frameError)) {
-      throw new Error("Live frame table missing. Run supabase/schema.sql to create public.match_frames.");
+      throw new Error("Live frame table missing. Apply the migrations in supabase/migrations to create public.match_frames.");
     }
     throw frameError;
   }

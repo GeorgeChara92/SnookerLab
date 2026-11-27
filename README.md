@@ -1,186 +1,47 @@
-# SnookerApp - Practice & Performance Tracker
+# Snookered
 
-A cross-platform mobile application (iOS/Android) for snooker players focused on practice routines, performance tracking, and AI-powered coaching.
+The snooker app on the App Store: live scoring, practice routines and plans, stats, an AI coach that
+watches your cue action, the pro tour, friends and clubs, and a coach mode for people who teach.
 
-## Features
+- App Store: https://apps.apple.com/app/snookered/id6761587574
+- Website: https://snookeredapp.com
 
-### 1. Practice Routines Library
-- 12+ categorized routines (Break Building, Basics, Safety Play, Straight Cueing)
-- Difficulty tiers (Beginner, Intermediate, Advanced)
-- Detailed setup instructions and scoring systems
+## What's in this repo
 
-### 2. Practice Session Tracker
-- Create and manage practice sessions
-- Track multiple routines per session
-- Record scores and notes
-- View progress statistics
+| Path | What it is |
+| --- | --- |
+| `App.tsx`, `src/` | The Expo / React Native app (iOS first; an Android APK goes to testers) |
+| `modules/snooker-ar/` | The native ARKit module behind Record a Snooker |
+| `assets/` | App icons, routine reference images and the welcome-tour screenshots |
+| `apps/legal-site/` | snookeredapp.com: React + Vite, prerendered, deployed by Vercel on every push to `master` |
+| `apps/admin/` | Local-only admin dashboard (stats, routine layout builder). Runs on 127.0.0.1:5620 |
+| `supabase/migrations/` | Every database change, in date order. This is the source of truth for the schema |
+| `supabase/functions/` | Edge functions: AI clip analysis (Gemini), RevenueCat webhook and sync, pro tour polling, account deletion, coach approval |
+| `supabase/seed/` | Demo and reviewer account data |
+| `supabase/templates/` | Auth email templates |
+| `docs/` | Notes that are still current: review compliance, subscriptions, routine sources, the website's Vercel setup |
 
-### 3. Match Tracking
-- Log matches against opponents
-- Track frame scores and results
-- View match history and win rates
+`supabase/schema.sql` is an old snapshot from September 2026 and is not kept up to date. Use the
+migrations instead.
 
-### 4. AI Personal Coach
-- Upload videos of your shots
-- AI analysis of technique, alignment, and cue action
-- Personalized feedback and recommendations
+## Working on the app
 
-## Tech Stack
-
-- **Frontend**: React Native with Expo (TypeScript)
-- **Navigation**: React Navigation v6
-- **State Management**: Zustand with persistence
-- **Backend**: Supabase (PostgreSQL, Auth, Storage)
-- **Offline Support**: AsyncStorage with background sync
-
-## Getting Started
-
-### Prerequisites
-- Node.js (v18+)
-- npm or yarn
-- iOS Simulator (Mac) or Android Emulator
-- Expo Go app (for physical device testing)
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone <repo-url>
-cd SnookerApp/SnookerApp
-```
-
-2. Install dependencies:
-```bash
+```powershell
 npm install
-```
-
-3. Create environment file:
-```bash
-cp .env.example .env
-```
-
-4. Update `.env` with your Supabase credentials:
-```
-EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-```
-
-5. Start the development server:
-```bash
-npm start
-```
-
-6. Run on device:
-- Press `i` for iOS simulator
-- Press `a` for Android emulator
-- Scan QR code with Expo Go app for physical device
-
-## Project Structure
-
-```
-SnookerApp/
-+-- src/
-¦   +-- api/           # Supabase client and API calls
-¦   +-- components/    # Reusable UI components
-¦   +-- constants/     # App constants and theme
-¦   +-- hooks/         # Custom React hooks
-¦   +-- navigation/    # Navigation configuration
-¦   +-- screens/       # Screen components
-¦   +-- services/      # Business logic services
-¦   +-- store/         # Zustand state stores
-¦   +-- types/         # TypeScript types
-¦   +-- utils/         # Utility functions
-+-- supabase/
-¦   +-- functions/     # Edge Functions
-¦   +-- migrations/    # Database migrations
-+-- assets/            # Images and fonts
-```
-
-## Database Setup
-
-1. Create a new Supabase project at https://supabase.com
-
-2. Run the migrations in the SQL Editor:
-   - `supabase/migrations/001_initial_schema.sql`
-   - `supabase/migrations/002_seed_data.sql`
-
-3. Configure Storage buckets:
-   - Create `ai-videos` bucket (private)
-   - Create `profile-images` bucket (public)
-
-4. Enable Row Level Security (RLS) policies (already included in migrations)
-
-## Development
-
-### Adding a New Routine
-
-Edit `src/constants/routines.ts` and add a new routine object to `DEFAULT_ROUTINES`:
-
-```typescript
-{
-  id: 'rtn-new',
-  category_id: 'cat-1',
-  name: 'New Routine',
-  description: 'Description here',
-  difficulty: 'intermediate',
-  setup_instructions: 'Setup steps...',
-  scoring_type: 'points',
-  max_score: 100,
-  is_system_routine: true,
-  created_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
-}
-```
-
-### Running Tests
-
-```bash
+npx expo start          # needs the development build (expo-dev-client) on your phone
+npm run typecheck
 npm test
 ```
 
-### Building for Production
+Environment variables live in `.env` (copy `.env.example`). Never commit it.
 
-```bash
-# iOS
-expo build:ios
+## Releasing
 
-# Android
-expo build:android
-```
+- **Store build:** `eas build --platform ios --profile production --auto-submit`. The build number
+  goes up by itself.
+- **Fix without a store review (JavaScript only):** `eas update --branch production`. It only reaches
+  builds with the same runtime version (the app version in `app.json`).
+- **Android testers:** the `preview` profile builds an APK on the `preview` channel.
 
-## AI Coach Architecture
-
-The AI Coach feature uses a multi-stage pipeline:
-
-1. **Video Upload**: User uploads video to Supabase Storage
-2. **Processing Trigger**: Database trigger starts Edge Function
-3. **Video Analysis**:
-   - Extract keyframes from video
-   - Run pose estimation (MediaPipe/OpenCV)
-   - Analyze cue action metrics
-4. **Feedback Generation**: LLM generates personalized feedback
-5. **Results Storage**: Store analysis results in database
-6. **User Notification**: Push notification when analysis is complete
-
-### Future AI Improvements
-
-- Real-time pose estimation during practice
-- Comparative analysis with professional players
-- Personalized training plan generation
-- Progress tracking with AI-generated insights
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/my-feature`
-3. Commit changes: `git commit -am "Add my feature"`
-4. Push to branch: `git push origin feature/my-feature`
-5. Submit a Pull Request
-
-## License
-
-MIT License - see LICENSE file for details
-
-## Support
-
-For support, email support@snookerapp.com or open an issue on GitHub.
+Database changes go in a new file in `supabase/migrations/` and are run in the Supabase SQL editor.
+Functions deploy with `supabase functions deploy <name>`.
