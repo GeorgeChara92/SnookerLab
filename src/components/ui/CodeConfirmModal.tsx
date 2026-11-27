@@ -13,7 +13,8 @@ type CodeConfirmModalProps = {
   cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
-  onCodeChange: (code: string) => void;
+  /** Optional: the modal checks the typed code itself. */
+  onCodeChange?: (code: string) => void;
   loading?: boolean;
   danger?: boolean;
   icon?: keyof typeof MaterialCommunityIcons.glyphMap;
@@ -49,7 +50,7 @@ export const CodeConfirmModal = ({
   const handleChange = (text: string) => {
     const upper = text.toUpperCase();
     setInputValue(upper);
-    onCodeChange(upper);
+    onCodeChange?.(upper);
   };
 
   const isValid = inputValue.trim().toUpperCase() === code;

@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   Platform,
 } from "react-native";
-import { useNavigation, useRoute, type NavigationProp, type RouteProp } from "@react-navigation/native";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LiveFrameEvent as SavedLiveFrameEvent, MatchesStackParamList } from "../../types";
@@ -20,9 +20,6 @@ import { useAppTheme } from "../../hooks/useAppTheme";
 import { AppDialog, type DialogRequest } from "../../components/ui/AppDialog";
 import { lapAvailable } from "../../../modules/snooker-ar";
 import { safeStorage } from "../../utils/storage";
-
-/** Set once the "no camera scan here" note has been shown on this phone. */
-const NO_SCAN_NOTE_KEY = "record-snooker-no-scan-note";
 import { FoulSheet } from "../../components/matches/FoulSheet";
 import { offerFouls } from "../../features/matches/foulBridge";
 import { useLiveBroadcast } from "../../features/matches/useLiveBroadcast";
@@ -56,8 +53,11 @@ import { clearLiveFrame, loadLiveFrame, saveLiveFrame } from "../../features/mat
 import { RADIUS, SCRIM, SPACING, DISPLAY_TEXT_SCALE } from "../../constants";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { nextFrameStakes } from "../../features/matches/matchStory";
-
 import { useShallow } from "zustand/react/shallow";
+
+/** Set once the "no camera scan here" note has been shown on this phone. */
+const NO_SCAN_NOTE_KEY = "record-snooker-no-scan-note";
+
 const BALL_META: Array<{ key: LiveBall; color: string; textColor: string }> = [
   { key: "red", color: "#C7343A", textColor: "#FFFFFF" },
   { key: "yellow", color: "#FFD75A", textColor: "#2A2400" },
@@ -74,22 +74,6 @@ const BALL_META: Array<{ key: LiveBall; color: string; textColor: string }> = [
  * there; set this to true to bring the button back.
  */
 const SHOW_SCAN_SNOOKER = false;
-
-const FOUL_OPTIONS: Array<{ value: 4 | 5 | 6 | 7; label: string }> = [
-  { value: 4, label: "4" },
-  { value: 5, label: "5" },
-  { value: 6, label: "6" },
-  { value: 7, label: "7" },
-];
-
-const FOUL_TYPES: Array<{ key: LiveFoulType; label: string }> = [
-  { key: "in_off", label: "In-off" },
-  { key: "foul_and_miss", label: "Foul and a miss" },
-  { key: "push_shot", label: "Push shot" },
-  { key: "touching_ball", label: "Touching ball" },
-  { key: "wrong_ball", label: "Wrong ball" },
-  { key: "other", label: "Other foul" },
-];
 
 const FOUL_LABELS: Record<LiveFoulType, string> = {
   in_off: "In-off",
@@ -145,6 +129,8 @@ export const LiveFrameScoringScreen = () => {
   const frameRecords = getFrameRecordsByMatchId(route.params.matchId);
   const frameNumber = useMemo(
     () => getNextFrameNumber(route.params.matchId),
+    // frameRecords.length is the trigger: the next frame number changes when a frame is saved.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [getNextFrameNumber, route.params.matchId, frameRecords.length]
   );
   const [frame, setFrame] = useState<LiveFrameState>(() => createInitialLiveFrameState(frameNumber));
@@ -251,7 +237,6 @@ export const LiveFrameScoringScreen = () => {
     () => frameRecords.find((record) => record.id === selectedSavedFrameId),
     [frameRecords, selectedSavedFrameId]
   );
-  const scoreDiff = Math.abs(frame.userScore - frame.opponentScore);
   const potCounts = useMemo(() => {
     const createEmptyCounts = (): Record<LiveBall, number> => ({
       red: 0,
@@ -379,6 +364,8 @@ export const LiveFrameScoringScreen = () => {
     if (!match) return;
     const currentBestOf = getBestOfFrames(match.format, match.target_frames) ?? 7;
     setRaceToInput(String(currentBestOf));
+  // Only re-seed the input when the format or target changes, not on every match edit.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match?.format, match?.target_frames]);
 
   useEffect(() => {
@@ -426,7 +413,7 @@ export const LiveFrameScoringScreen = () => {
         sync_status: "pending",
       });
       setRaceToInput(String(value));
-    } catch (error) {
+    } catch {
       setDialog({
         title: "Could not update the match length",
         message: "The change was not saved. Check your connection and try again.",
@@ -684,7 +671,7 @@ export const LiveFrameScoringScreen = () => {
         },
         onCancel: () => navigation.goBack(),
       });
-    } catch (error) {
+    } catch {
       setDialog({
         title: "Could not save the frame",
         message: "Nothing was lost. Check your connection and try again.",

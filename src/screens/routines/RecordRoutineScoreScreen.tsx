@@ -11,11 +11,10 @@ import {
   View,
 } from "react-native";
 import { useNavigation, useRoute, type NavigationProp, type RouteProp } from "@react-navigation/native";
-import type { PracticeStackParamList } from "../../types";
+import type { PracticeStackParamList, ScoringType } from "../../types";
 import { useRoutineScoresStore, useRoutinesStore } from "../../store";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useDialog } from "../../components/ui/DialogProvider";
-import type { ScoringType } from "../../types";
 
 import { useShallow } from "zustand/react/shallow";
 type EntryMode = "direct" | "fraction";
@@ -176,7 +175,7 @@ export const RecordRoutineScoreScreen = () => {
         confirmLabel: "Done",
         onConfirm: () => navigation.goBack(),
       });
-    } catch (error) {
+    } catch {
       dialog.alert({
         title: "Save failed",
         message: "Could not save your score. Check your connection and try again.",

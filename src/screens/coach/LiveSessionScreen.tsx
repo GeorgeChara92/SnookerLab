@@ -31,8 +31,7 @@ import { FONTS, HIT_TARGET, RADIUS, SCRIM, SPACING } from "../../constants";
 import { FOCUS_AREAS, type SessionRoutineEntry } from "../../features/coach/types";
 import { HomeworkRow } from "../../components/coach/HomeworkRow";
 import { HelpButton } from "../../components/help/HelpButton";
-import type { Routine, RoutineCategory } from "../../types";
-import type { RootStackParamList } from "../../types";
+import type { RootStackParamList, Routine, RoutineCategory } from "../../types";
 
 import { useShallow } from "zustand/react/shallow";
 const CUSTOM_CATEGORY: RoutineCategory = {

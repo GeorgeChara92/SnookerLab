@@ -15,6 +15,7 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useAuthStore } from "../store";
 import { MaterialTopHeader } from "./MaterialTopHeader";
 import type { CoachModeTabParamList } from "../types";
+import { CoachPlanGate } from "../components/coach/CoachPlanGate";
 
 const Tab = createBottomTabNavigator<CoachModeTabParamList>();
 
@@ -25,7 +26,6 @@ const Tab = createBottomTabNavigator<CoachModeTabParamList>();
  * looking at their own player level and subscription badge, which is what MainTabNavigator's
  * header shows on every screen.
  */
-import { CoachPlanGate } from "../components/coach/CoachPlanGate";
 
 // Everything in coach view but Chats is behind the Coach plan. Defined once, here, so each tab keeps
 // a stable component (an inline wrapper would remount the screen on every render).

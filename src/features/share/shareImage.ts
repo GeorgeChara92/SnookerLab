@@ -16,6 +16,9 @@ let viewShot: ViewShot | null | undefined;
 const loadViewShot = (): ViewShot | null => {
   if (viewShot !== undefined) return viewShot;
   try {
+    // Loaded lazily and only when the native module is in this build, so an older binary without
+    // it does not crash on import.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     viewShot = TurboModuleRegistry.get("RNViewShot") ? (require("react-native-view-shot") as ViewShot) : null;
   } catch {
     viewShot = null;

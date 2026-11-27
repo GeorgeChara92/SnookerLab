@@ -71,6 +71,8 @@ export const ProTourLiveTab = ({ onBrowseRankings }: { onBrowseRankings?: () => 
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const q = query.trim().toLowerCase();
   // Pinned per data refresh, not per render, so the lists below stay stable between refreshes.
+  // fetchedAt is the trigger: "now" is pinned per data refresh, not per render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => Date.now(), [fetchedAt]);
 
   const timesKnown = useMemo(() => sessionTimesKnown(matches), [matches]);

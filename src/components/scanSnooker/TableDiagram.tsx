@@ -507,7 +507,6 @@ export const TableDiagram = ({
           clearGuides();
         },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 

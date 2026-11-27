@@ -19,6 +19,28 @@ import { useCoachStore } from "../store/coachStore";
 import { navigationRef } from "./navigationRef";
 import { routineIdFromLink } from "../features/community/links";
 import { warmProTour } from "../store/proTourStore";
+import { supabase } from "../api/supabase";
+import { startSync, stopSync } from "../sync";
+import { MainTabNavigator } from "./MainTabNavigator";
+import { CoachModeNavigator } from "./CoachModeNavigator";
+import { useUiModeStore } from "../store/uiModeStore";
+import { AuthNavigator } from "./AuthNavigator";
+import { ProfileNavigator } from "./ProfileNavigator";
+import { LoadingPlayerScreen } from "../screens/auth/LoadingPlayerScreen";
+import { ChooseViewScreen } from "../screens/auth/ChooseViewScreen";
+import { LiveSessionScreen } from "../screens/coach/LiveSessionScreen";
+import { PdfViewerScreen } from "../screens/shared/PdfViewerScreen";
+import { CustomRoutineBuilderScreen } from "../screens/routines/CustomRoutineBuilderScreen";
+import { RootStackParamList } from "../types";
+import { useAppTheme } from "../hooks/useAppTheme";
+import { addBillingCustomerInfoListener, initBilling, isBillingConfigured, syncSubscriptionWithServer } from "../services/billing";
+import { UnlockQueueProvider } from "../components/achievements/UnlockQueueProvider";
+import { AchievementWatcher } from "../components/achievements/AchievementWatcher";
+import { SendToChatScreen } from "../screens/community/SendToChatScreen";
+import { OnboardingHost } from "../components/onboarding/OnboardingHost";
+import { NotificationHost } from "../components/notifications/NotificationHost";
+import { CoachApplicationStatusHost } from "../components/onboarding/CoachApplicationStatusHost";
+import { useShallow } from "zustand/react/shallow";
 
 /** The store's plan-change listener, kept so a new sign-in replaces it rather than adding another. */
 let billingListenerCleanup: (() => void) | null = null;
@@ -56,29 +78,7 @@ const openRoutine = (id: string) => {
     pendingRoutineId = id;
   }
 };
-import { supabase } from "../api/supabase";
-import { startSync, stopSync } from "../sync";
-import { MainTabNavigator } from "./MainTabNavigator";
-import { CoachModeNavigator } from "./CoachModeNavigator";
-import { useUiModeStore } from "../store/uiModeStore";
-import { AuthNavigator } from "./AuthNavigator";
-import { ProfileNavigator } from "./ProfileNavigator";
-import { LoadingPlayerScreen } from "../screens/auth/LoadingPlayerScreen";
-import { ChooseViewScreen } from "../screens/auth/ChooseViewScreen";
-import { LiveSessionScreen } from "../screens/coach/LiveSessionScreen";
-import { PdfViewerScreen } from "../screens/shared/PdfViewerScreen";
-import { CustomRoutineBuilderScreen } from "../screens/routines/CustomRoutineBuilderScreen";
-import { RootStackParamList } from "../types";
-import { useAppTheme } from "../hooks/useAppTheme";
-import { addBillingCustomerInfoListener, initBilling, isBillingConfigured, syncSubscriptionWithServer } from "../services/billing";
-import { UnlockQueueProvider } from "../components/achievements/UnlockQueueProvider";
-import { AchievementWatcher } from "../components/achievements/AchievementWatcher";
-import { SendToChatScreen } from "../screens/community/SendToChatScreen";
-import { OnboardingHost } from "../components/onboarding/OnboardingHost";
-import { NotificationHost } from "../components/notifications/NotificationHost";
-import { CoachApplicationStatusHost } from "../components/onboarding/CoachApplicationStatusHost";
 
-import { useShallow } from "zustand/react/shallow";
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 /** The longest a fresh sign in waits for the player's data before opening anyway. */

@@ -81,6 +81,8 @@ export const RescheduleSheet = ({
       return date;
     });
     // Rebuilt each time the sheet opens, so "Today" is today.
+  // visible is the trigger: the days are rebuilt each time the sheet opens so "Today" is current.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   const times = useMemo(
     () => Array.from({ length: ((LAST_HOUR - FIRST_HOUR) * 60) / STEP_MINUTES + 1 }, (_, index) => FIRST_HOUR * 60 + index * STEP_MINUTES),
@@ -105,6 +107,8 @@ export const RescheduleSheet = ({
       setBookings(result.bookings);
       setLoading(false);
     });
+  // Runs when the sheet opens; booking is read once to seed the picker, not tracked afterwards.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, coachId, loadCoachSchedule]);
 
   const available = openSlots(slots, bookings);

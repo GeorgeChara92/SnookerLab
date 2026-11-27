@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createVideoPlayer } from "expo-video";
-import { View, StyleSheet, Text, ActivityIndicator, TextInput, Pressable, ScrollView } from "react-native";
+import { View, StyleSheet, Text, ActivityIndicator, TextInput, Pressable, ScrollView, Linking } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
@@ -12,7 +12,6 @@ import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { useAIAnalysesStore } from "../../store";
 import { supabase } from "../../api/supabase";
 import { useConsentStore } from "../../store/consentStore";
-import { Linking } from "react-native";
 import type { AICoachStackParamList, AnalysisType } from "../../types";
 import { TierPaywallModal } from "../../components/subscription";
 import { isSubscriptionLimitError } from "../../constants";

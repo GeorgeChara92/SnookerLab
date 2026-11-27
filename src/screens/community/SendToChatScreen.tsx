@@ -23,12 +23,12 @@ import { nameOf, type PublicProfile } from "../../features/community/types";
 import { sendMessage, startDirect, type Group } from "../../features/community/chat";
 import { publishRoutine } from "../../features/community/sharedRoutines";
 import { shareBody, sharePayload, type MatchShare, type RoutineShare } from "../../features/community/chatShare";
-
-type ChatShare = RoutineShare | MatchShare;
 import type { RootStackParamList } from "../../types";
 import { HIT_TARGET, RADIUS, SPACING } from "../../constants";
-
 import { useShallow } from "zustand/react/shallow";
+
+type ChatShare = RoutineShare | MatchShare;
+
 type Target =
   | { key: string; type: "chat"; conversationId: string; group: Group | null; person: PublicProfile | null }
   | { key: string; type: "friend"; person: PublicProfile };

@@ -156,6 +156,8 @@ export const ActiveSessionScreen = () => {
     if (activeTemplateId !== templateId || !activeResults.length) {
       startSession(templateId, route.params.date);
     }
+  // Starts (or resumes) the session when the screen opens for a template, not on every result change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId]);
 
   const completedCount = activeResults.filter((result) => result.score.trim().length > 0).length;
@@ -210,7 +212,7 @@ export const ActiveSessionScreen = () => {
         confirmLabel: "Done",
         onConfirm: () => navigation.navigate("SessionTemplateDetail", { templateId }),
       });
-    } catch (error) {
+    } catch {
       dialog.alert({
         title: "Save failed",
         message: "Could not save your session results. Check your connection and try again.",

@@ -6,9 +6,8 @@ import { useRoutinesStore, useSessionsStore } from "../../store";
 import type { Routine, SessionsStackParamList } from "../../types";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useDialog } from "../../components/ui/DialogProvider";
-import { HIT_TARGET, RADIUS, SPACING } from "../../constants";
+import { HIT_TARGET, RADIUS, SPACING, isSubscriptionLimitError } from "../../constants";
 import { pickSessionRoutines } from "../../features/practice/sessionPicks";
-import { isSubscriptionLimitError } from "../../constants";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { TierPaywallModal } from "../../components/subscription/TierPaywallModal";
 

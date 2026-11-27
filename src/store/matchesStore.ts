@@ -336,7 +336,7 @@ export const useMatchesStore = create<MatchesState>()(
           if (isUnsent(id)) throw new Error("The match has not reached the server yet.");
           await pushMatchUpdate(job);
           void flushOutbox();
-        } catch (error) {
+        } catch {
           const match = get().matches.find((item) => item.id === id);
           queueWrite({
             kind: "match.update",
@@ -367,7 +367,7 @@ export const useMatchesStore = create<MatchesState>()(
           if (isUnsent(id)) throw new Error("The match has not reached the server yet.");
           await pushMatchDelete(job);
           void flushOutbox();
-        } catch (error) {
+        } catch {
           queueWrite({
             kind: "match.delete",
             scope: "matches",

@@ -430,12 +430,16 @@ export const NewTournamentScreen = () => {
 
     setDidAutoRunDraw(true);
     randomiseAndDraw();
+  // Runs once for a pre-filled draw; randomiseAndDraw is rebuilt every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [didAutoRunDraw, participants.length, prefill?.autoRunDraw]);
 
   React.useEffect(() => {
     if (!drawModalVisible || drawPhase !== "setup" || !prefill?.autoRunDraw) return;
     if (!drawPreviewPairs.length) return;
     void startDrawSequence();
+  // Starts the animated draw once its inputs are ready; startDrawSequence is rebuilt every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawModalVisible, drawPhase, prefill?.autoRunDraw, drawPreviewPairs.length]);
 
   const removeParticipant = (target: string) => {

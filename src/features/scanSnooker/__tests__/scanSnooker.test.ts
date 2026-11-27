@@ -15,7 +15,21 @@ import {
   type Point,
 } from "../table";
 import { ballFromRay, clothFromAim, onTable, rayAtHeight, tableLines } from "../ar";
-import { coloursOnSpots, countOf, moveBall, placeBall, separate, summarise, type PlacedBall } from "../position";
+import {
+  coloursOnSpots,
+  countOf,
+  fullRack,
+  moveBall,
+  placeBall,
+  placeLine,
+  pointsAlongLine,
+  rackReds,
+  RACK_SIZES,
+  separate,
+  snapPoint,
+  summarise,
+  type PlacedBall,
+} from "../position";
 
 const near = (a: Point, b: Point, mm = 0.5) => expect(distance(a, b)).toBeLessThan(mm);
 
@@ -201,7 +215,6 @@ describe("reading the table through the camera", () => {
   });
 });
 
-import { fullRack, placeLine, pointsAlongLine, rackReds, RACK_SIZES } from "../position";
 
 describe("laying balls in bulk", () => {
   it("spaces a line evenly and never closer than touching", () => {
@@ -271,7 +284,6 @@ describe("partial racks", () => {
   });
 });
 
-import { snapPoint } from "../position";
 
 describe("snapping balls level", () => {
   it("lines a ball up with another ball when it is close, on either axis", () => {

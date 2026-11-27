@@ -63,9 +63,7 @@ jest.mock("../../utils/storage", () => ({
   },
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { useMatchesStore } = require("../matchesStore");
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { useOutboxStore, flushOutbox } = require("../../sync/outbox");
 
 const match: Match = {

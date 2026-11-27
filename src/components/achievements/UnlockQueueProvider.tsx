@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { Modal } from "react-native";
-import { ACHIEVEMENTS } from "../../constants/achievements";
-import { LEVELS } from "../../constants/achievements";
+import { ACHIEVEMENTS, LEVELS } from "../../constants/achievements";
 import { BALLS, CUSTOM_RING_LEVEL } from "../../features/profile/avatarSpec";
 import { rewardsBetween } from "../../features/profile/levelRewards";
 import { navigationRef } from "../../navigation/navigationRef";

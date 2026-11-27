@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -21,7 +21,6 @@ const SOCIAL_LIMIT = 500;
 /** A player asking to become a coach - reviewed by hand, not granted on the spot. See
  * 20261016_0001_coach_applications.sql for why is_coach can no longer be self-served. */
 export const ApplyToCoachScreen = () => {
-  const navigation = useNavigation<any>();
   const { colors } = useAppTheme();
   const dialog = useDialog();
   const { user } = useAuthStore(useShallow((state) => ({ user: state.user })));
@@ -56,7 +55,7 @@ export const ApplyToCoachScreen = () => {
       return () => {
         cancelled = true;
       };
-    }, [user?.id])
+    }, [user?.id, user?.email])
   );
 
   const useCurrentLocation = async () => {

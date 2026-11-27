@@ -23,10 +23,9 @@ import {
   streamName,
   tournamentKey,
   tournamentName,
-  type ProTourMatch,
   type SeasonRecord,
 } from "../../features/tour/liveScores";
-import { LiveDot, PlayerAvatar, SectionTitle, playerPhotoUrl } from "../../components/tour/ProTourUI";
+import { PlayerAvatar, SectionTitle, playerPhotoUrl } from "../../components/tour/ProTourUI";
 import type { CommunityStackParamList } from "../../types";
 import { DISPLAY_TEXT_SCALE, FONTS, RADIUS, SPACING } from "../../constants";
 

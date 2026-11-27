@@ -113,8 +113,6 @@ const FixtureRow = ({
       if (aWins >= requiredFrameWins || bWins >= requiredFrameWins) break;
     }
 
-    const aWins = parsed.filter((item) => item.winner === "a").length;
-    const bWins = parsed.filter((item) => item.winner === "b").length;
     if (!parsed.length) {
       dialog.alert({
         title: "No frames to save",
@@ -262,7 +260,7 @@ export const TournamentDetailScreen = () => {
   const navigation = useNavigation<NavigationProp<MatchesStackParamList>>();
   const route = useRoute<RouteProp<MatchesStackParamList, "TournamentDetail">>();
   const { tournamentId } = route.params;
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const dialog = useDialog();
   const { getTournamentById, updateFixtureResult, deleteTournament } = useTournamentsStore();
   const tournament = getTournamentById(tournamentId);
@@ -530,7 +528,7 @@ export const TournamentDetailScreen = () => {
         try {
           await deleteTournament(tournament.id);
           navigation.goBack();
-        } catch (error) {
+        } catch {
           dialog.alert({
             title: "Could not delete the tournament",
             message: "It is still here. Check your connection and try again.",

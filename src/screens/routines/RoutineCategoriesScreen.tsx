@@ -51,18 +51,20 @@ export const RoutineCategoriesScreen = () => {
 
   const entranceAnimations = useMemo(
     () => orderedCategories.map(() => new Animated.Value(0)),
+    // One animation per category: only rebuilt when the number of categories changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [orderedCategories.length]
   );
 
   useEffect(() => {
     loadRoutines();
-  }, []);
+  }, [loadRoutines]);
 
   useEffect(() => {
     if (!categories.length || !routines.length) {
       loadRoutines();
     }
-  }, [categories.length, routines.length]);
+  }, [categories.length, loadRoutines, routines.length]);
 
   useEffect(() => {
     if (!entranceAnimations.length) return;

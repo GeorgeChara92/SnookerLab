@@ -53,9 +53,7 @@ jest.mock("../../utils/storage", () => ({
   },
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { useTournamentsStore } = require("../tournamentsStore");
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { useOutboxStore, flushOutbox } = require("../../sync/outbox");
 
 const fixture = (over: Partial<TournamentFixture> & { id: string }): TournamentFixture => ({

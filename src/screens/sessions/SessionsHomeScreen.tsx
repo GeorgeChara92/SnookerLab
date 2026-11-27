@@ -132,7 +132,7 @@ export const SessionsHomeScreen = () => {
       onConfirm: async () => {
         try {
           await deleteTemplate(templateId);
-        } catch (error) {
+        } catch {
           dialog.alert({
             title: "Delete failed",
             message: "Could not delete this preset. Check your connection and try again.",

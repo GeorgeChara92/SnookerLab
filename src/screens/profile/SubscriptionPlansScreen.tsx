@@ -171,7 +171,7 @@ export const SubscriptionPlansScreen = () => {
         inFlightRef.current = false;
       }
     },
-    [billingEnabled, setUser, user?.id]
+    [billingEnabled, dialog, setUser, user?.id]
   );
 
   useEffect(() => {

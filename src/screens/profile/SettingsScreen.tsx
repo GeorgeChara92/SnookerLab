@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 import { getAppIconName, setAlternateAppIcon, supportsAlternateIcons } from "expo-alternate-app-icons";
 import { openStoreReviewPage } from "../../features/feedback/askForReview";
-import { useNavigation, useNavigationState, type NavigationProp } from "@react-navigation/native";
+import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useOnboardingStore } from "../../store/onboardingStore";
@@ -145,11 +145,10 @@ export const SettingsScreen = () => {
     }
   };
   const subscription = useSubscriptionAccess();
-  const { user, resetPassword, resendEmailVerification, deleteAccount, resetProfile, isLoading } = useAuthStore(
+  const { user, resetPassword, deleteAccount, resetProfile, isLoading } = useAuthStore(
     useShallow((state) => ({
       user: state.user,
       resetPassword: state.resetPassword,
-      resendEmailVerification: state.resendEmailVerification,
       deleteAccount: state.deleteAccount,
       resetProfile: state.resetProfile,
       isLoading: state.isLoading,
@@ -171,12 +170,10 @@ export const SettingsScreen = () => {
   const [showResetModal, setShowResetModal] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetCode, setResetCode] = useState("");
-  const [resetCodeInput, setResetCodeInput] = useState("");
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteCode, setDeleteCode] = useState("");
-  const [deleteCodeInput, setDeleteCodeInput] = useState("");
 
   const openCustomerCenter = async () => {
     if (!isBillingConfigured()) {
@@ -240,35 +237,6 @@ export const SettingsScreen = () => {
     }
   };
 
-  const handleResendVerification = async () => {
-    const email = user?.email?.trim();
-    if (!email) {
-      dialog.alert({
-        title: "No email on this account",
-        message:
-          "There is no email address on your profile, so we cannot send a verification link. Get in touch with support and we will sort it out.",
-        icon: "email-alert-outline",
-      });
-      return;
-    }
-
-    try {
-      await resendEmailVerification(email);
-      dialog.alert({
-        title: "Verification email sent",
-        message: `Open the link we sent to ${email} to confirm your address.`,
-        tone: "success",
-        icon: "email-check-outline",
-      });
-    } catch (error: any) {
-      dialog.alert({
-        title: "Could not send the verification email",
-        message: getAuthEmailActionErrorMessage(error),
-        tone: "danger",
-        icon: "alert-outline",
-      });
-    }
-  };
 
   const openUrl = async (url: string, label: string) => {
     try {
@@ -302,7 +270,6 @@ export const SettingsScreen = () => {
   // Reset Profile Flow
   const startResetFlow = () => {
     setResetCode(createChallenge());
-    setResetCodeInput("");
     setShowResetModal(true);
   };
 
@@ -333,7 +300,6 @@ export const SettingsScreen = () => {
   // Delete Account Flow
   const startDeleteFlow = () => {
     setDeleteCode(createChallenge());
-    setDeleteCodeInput("");
     setShowDeleteModal(true);
   };
 
@@ -591,7 +557,6 @@ export const SettingsScreen = () => {
         icon="alert-circle"
         danger
         loading={isLoading}
-        onCodeChange={setResetCodeInput}
         onConfirm={confirmResetProfile}
         onCancel={() => setShowResetConfirm(false)}
       />
@@ -620,7 +585,6 @@ export const SettingsScreen = () => {
         icon="alert"
         danger
         loading={isLoading}
-        onCodeChange={setDeleteCodeInput}
         onConfirm={confirmDeleteAccount}
         onCancel={() => setShowDeleteConfirm(false)}
       />

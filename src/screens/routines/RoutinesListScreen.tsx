@@ -20,13 +20,13 @@ export const RoutinesListScreen = () => {
 
   useEffect(() => {
     loadRoutines();
-  }, []);
+  }, [loadRoutines]);
 
   useEffect(() => {
     if (!categories.length || !routines.length) {
       loadRoutines();
     }
-  }, [categories.length, routines.length]);
+  }, [categories.length, loadRoutines, routines.length]);
 
   const category = useMemo(() => categories.find((item) => item.id === categoryId), [categories, categoryId]);
   const categoryRoutines = getRoutinesByCategory(categoryId);

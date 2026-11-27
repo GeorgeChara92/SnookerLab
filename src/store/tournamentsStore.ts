@@ -298,8 +298,6 @@ export const useTournamentsStore = create<TournamentsState>()(
         if (!tournament) return "saved";
 
         const previousFixtures = tournament.fixtures;
-        const previousStatus = tournament.status;
-        const previousUpdatedAt = tournament.updated_at;
 
         const updated = tournament.fixtures.map((fixture) => {
           // Untouched ties keep their identity, so the rows on screen do not rebuild their
@@ -329,7 +327,7 @@ export const useTournamentsStore = create<TournamentsState>()(
         const updatedAt = new Date().toISOString();
 
         // The screen reads from here, so it updates now rather than after the network settles.
-        // If any of the writes below fail the whole thing is put back.
+        // If the save below fails, the result stays here and is queued to send later (see the catch).
         set((state) => ({
           tournaments: state.tournaments.map((item) =>
             item.id === tournamentId ? { ...item, fixtures, status, updated_at: updatedAt } : item
@@ -391,7 +389,7 @@ export const useTournamentsStore = create<TournamentsState>()(
           // A write got through, so anything else waiting can probably go now too.
           void flushOutbox();
           return "saved";
-        } catch (error) {
+        } catch {
           // The result stays on the screen and on the phone. It goes to Supabase when it can.
           queueWrite({
             kind: "tournament.fixtures",

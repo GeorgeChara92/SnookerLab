@@ -26,8 +26,10 @@ const FULL_SCREEN_ROUTES = new Set(["ScanSnooker", "RecordSnooker", "RoutineAR"]
 /** Seven tabs is too many to label all at once without every word truncating ("Dashbo…", "AI
  * Co…") - only the active tab names itself, everything else is icon-only, exactly the way iOS's
  * own tab bar reads once you stop fighting it for space. */
+// Returns a render function for tabBarLabel, not a component, so it needs no display name.
 const activeLabel =
   (text: string) =>
+  // eslint-disable-next-line react/display-name
   ({ focused, color }: { focused: boolean; color: string }) =>
     focused ? (
       <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: "700", letterSpacing: 0.2, color, marginTop: -2 }}>
@@ -37,8 +39,10 @@ const activeLabel =
 
 /** A touch bigger and filled when selected, since there is no label doing that work for the other
  * six tabs at that moment. */
+// Returns a render function for tabBarIcon, not a component, so it needs no display name.
 const tabIcon =
   (name: keyof typeof MaterialCommunityIcons.glyphMap, filledName?: keyof typeof MaterialCommunityIcons.glyphMap) =>
+  // eslint-disable-next-line react/display-name
   ({ color, focused }: { color: string; focused: boolean }) => (
     <MaterialCommunityIcons name={focused && filledName ? filledName : name} size={focused ? 25 : 22} color={color} />
   );

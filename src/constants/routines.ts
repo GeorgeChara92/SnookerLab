@@ -1,6 +1,5 @@
 import { Routine, RoutineCategory } from "../types";
 import { getYoutubeWatchUrl } from "../utils/youtube";
-import { EXTRA_CATEGORIES, EXTRA_ROUTINES } from "./routineDrills";
 import routineData from "./routines.data.json";
 
 type VideoMeta = {
@@ -92,8 +91,9 @@ export const DEFAULT_CATEGORIES: RoutineCategory[] = [
  *
  * EXTRA_ROUTINES (39 more, in routineDrills.ts) are paused for now while these routines get real
  * ball-position data and reference-checked content - none of the 39 have that yet, and showing
- * them alongside ones that do made the routine list look inconsistent. Bring back with
- * `...EXTRA_ROUTINES` once they've had the same treatment.
+ * them alongside ones that do made the routine list look inconsistent. Bring back by importing
+ * EXTRA_ROUTINES / EXTRA_CATEGORIES from ./routineDrills and spreading them in, once they've had
+ * the same treatment.
  */
 type StoredVideo = { id: string; title: string; channel: string };
 type StoredRoutine = Omit<

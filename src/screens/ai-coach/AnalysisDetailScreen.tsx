@@ -5,7 +5,7 @@ import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useDialog } from "../../components/ui/DialogProvider";
-import { useAIAnalysesStore } from "../../store";
+import { useAIAnalysesStore, useAuthStore } from "../../store";
 import { AICoachStackParamList } from "../../types";
 import { supabase } from "../../api/supabase";
 import { BoardPanel } from "../../components/scoreboard/Scoreboard";
@@ -16,7 +16,6 @@ import { DEFAULT_ROUTINES } from "../../constants/routines";
 
 import { useShallow } from "zustand/react/shallow";
 import { goodMomentForReview } from "../../features/feedback/askForReview";
-import { useAuthStore } from "../../store";
 type AnalysisDetailRoute = RouteProp<AICoachStackParamList, "AnalysisDetail">;
 
 const ClipPlayer = ({ url }: { url: string }) => {
@@ -71,7 +70,7 @@ export const AnalysisDetailScreen = () => {
         const { data, error } = await supabase.storage.from("ai-videos").createSignedUrl(analysis.video_url, 60 * 10);
         if (error) throw error;
         if (mounted) setPlaybackUrl(data?.signedUrl ?? null);
-      } catch (error) {
+      } catch {
         if (!mounted) return;
         setPlaybackUrl(null);
         setVideoFailed(true);
@@ -91,7 +90,7 @@ export const AnalysisDetailScreen = () => {
     try {
       await deleteAnalysis(analysis.id);
       navigation.goBack();
-    } catch (error) {
+    } catch {
       dialog.alert({
         title: "Could not delete this report",
         message: "It is still here. Check your connection and try again.",
