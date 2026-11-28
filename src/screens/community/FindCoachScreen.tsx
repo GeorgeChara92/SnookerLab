@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import * as Location from "expo-location";
+import { getCurrentPosition } from "../../features/location/currentPlace";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -50,23 +50,21 @@ export const FindCoachScreen = () => {
 
   const sortByDistance = async () => {
     setLocating(true);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        dialog.alert({
-          title: "Location not available",
-          message: "Turn on location for Snookered in Settings to sort by distance.",
-          icon: "map-marker-off-outline",
-        });
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({});
-      setMyLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
-    } catch {
-      dialog.alert({ title: "Could not get your location", message: "Check your connection and try again." });
-    } finally {
-      setLocating(false);
+    const result = await getCurrentPosition();
+    setLocating(false);
+    if (!result.ok) {
+      dialog.alert(
+        result.reason === "denied"
+          ? {
+              title: "Location not available",
+              message: "Turn on location for Snookered in Settings to sort by distance.",
+              icon: "map-marker-off-outline",
+            }
+          : { title: "Could not get your location", message: "Check your connection and try again." }
+      );
+      return;
     }
+    setMyLocation(result.coords);
   };
 
   const sorted = useMemo(() => {

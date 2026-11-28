@@ -3,9 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, Tex
 import { Image } from "expo-image";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
-import { roundCoachCoords } from "../../features/coach/types";
+import { getCoachPlace } from "../../features/location/currentPlace";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useDialog } from "../../components/ui/DialogProvider";
 import { useAuthStore } from "../../store";
@@ -115,27 +114,22 @@ export const CoachSettingsScreen = () => {
 
   const useCurrentLocation = async () => {
     setLocating(true);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        dialog.alert({
-          title: "Location not available",
-          message: "Turn on location for Snookered in Settings to use this.",
-          icon: "map-marker-off-outline",
-        });
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({});
-      const { latitude, longitude } = position.coords;
-      const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
-      const label = place ? [place.city ?? place.subregion, place.region ?? place.country].filter(Boolean).join(", ") : null;
-      setCoords(roundCoachCoords(latitude, longitude));
-      if (label) setLocation(label.slice(0, LOCATION_LIMIT));
-    } catch {
-      dialog.alert({ title: "Could not get your location", message: "Check your connection and try again." });
-    } finally {
-      setLocating(false);
+    const result = await getCoachPlace();
+    setLocating(false);
+    if (!result.ok) {
+      dialog.alert(
+        result.reason === "denied"
+          ? {
+              title: "Location not available",
+              message: "Turn on location for Snookered in Settings to use this.",
+              icon: "map-marker-off-outline",
+            }
+          : { title: "Could not get your location", message: "Check your connection and try again." }
+      );
+      return;
     }
+    setCoords(result.coords);
+    if (result.label) setLocation(result.label.slice(0, LOCATION_LIMIT));
   };
 
   const addTag = () => {

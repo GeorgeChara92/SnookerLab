@@ -3,7 +3,6 @@ import { FlatList, Image, Linking, Modal, Pressable, StyleSheet, Switch, Text, T
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import { useAuthStore } from "../../store";
 import type { AuthStackParamList, SkillLevel } from "../../types";
@@ -27,7 +26,7 @@ import {
 } from "../../constants/profileOptions";
 import { cleanHandle, handleProblem, suggestHandle } from "../../features/community/handle";
 import { submitCoachApplication } from "../../features/coach/applications";
-import { roundCoachCoords } from "../../features/coach/types";
+import { getCoachPlace } from "../../features/location/currentPlace";
 import { getAuthErrorMessage } from "../../utils/authErrors";
 import { HIT_TARGET, RADIUS, SCRIM, SPACING } from "../../constants";
 
@@ -146,23 +145,19 @@ export const RegisterScreen = ({ navigation }: Props) => {
 
   const useCurrentLocation = async () => {
     setLocating(true);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        setProblem({ message: "Turn on location for Snookered in Settings to use this, or type your club in by hand." });
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({});
-      const { latitude, longitude } = position.coords;
-      const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
-      const label = place ? [place.city ?? place.subregion, place.region ?? place.country].filter(Boolean).join(", ") : null;
-      setCoachCoords(roundCoachCoords(latitude, longitude));
-      if (label) setCoachLocation(label.slice(0, LOCATION_LIMIT));
-    } catch {
-      setProblem({ message: "Could not get your location. Check your connection and try again." });
-    } finally {
-      setLocating(false);
+    const result = await getCoachPlace();
+    setLocating(false);
+    if (!result.ok) {
+      setProblem({
+        message:
+          result.reason === "denied"
+            ? "Turn on location for Snookered in Settings to use this, or type your club in by hand."
+            : "Could not get your location. Check your connection and try again.",
+      });
+      return;
     }
+    setCoachCoords(result.coords);
+    if (result.label) setCoachLocation(result.label.slice(0, LOCATION_LIMIT));
   };
 
   const pickPhoto = async () => {
