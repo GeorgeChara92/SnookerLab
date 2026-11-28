@@ -30,6 +30,3 @@ export const mirrorFrame = (frame: LiveFrameRecord): LiveFrameRecord => ({
   breaks: (frame.breaks ?? []).map((made) => ({ ...made, player: flip(made.player as Side) as Side })),
   events: (frame.events ?? []).map((event) => ({ ...event, player: flip(event.player) })),
 });
-
-/** Whether a match was scored by someone else and only shared with the player. */
-export const isLinkedIn = (match: Pick<Match, "linked_by">) => Boolean(match.linked_by);

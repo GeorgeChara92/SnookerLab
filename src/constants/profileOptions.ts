@@ -209,10 +209,6 @@ export const getCountryByCode = (code: string | undefined): Country | undefined 
   return COUNTRIES.find((c) => c.code === code);
 };
 
-export const getCountryByName = (name: string): Country | undefined => {
-  return COUNTRIES.find((c) => c.name.toLowerCase() === name.toLowerCase());
-};
-
 export const SKILL_LEVELS: { value: SkillLevel; label: string }[] = [
   { value: "beginner", label: "Beginner" },
   { value: "intermediate", label: "Intermediate" },

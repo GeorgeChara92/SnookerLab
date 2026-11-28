@@ -43,8 +43,6 @@ export const SPOT_COORDS: Record<SpotId, { x: number; y: number; color: BallColo
   "spot-yellow": { x: SNOOKER_TABLE_GEOMETRY.spots.yellow.xNorm, y: SNOOKER_TABLE_GEOMETRY.spots.yellow.yNorm, color: "yellow", label: "Yellow" },
 };
 
-const allSpots: SpotId[] = ["spot-black", "spot-pink", "spot-blue", "spot-brown", "spot-green", "spot-yellow"];
-
 /**
  * Each routine's ball layout lives in routineLayouts.data.json, not here, so the routine builder
  * in the admin dashboard (apps/admin, Routines) can save straight into it. Edit layouts there,
@@ -86,37 +84,8 @@ const layoutDefinitions: RoutineLayoutDefinition[] = (layoutData.routines as Sto
 
 const byRoutineId = new Map(layoutDefinitions.map((definition) => [definition.routineId, definition]));
 
-export const getRoutineLayoutDefinition = (routine: Routine | undefined): RoutineLayoutDefinition => {
-  if (routine) {
-    const matched = byRoutineId.get(routine.id);
-    if (matched) return matched;
-  }
-
-  return {
-    routineId: routine?.id ?? "fallback",
-    displayName: routine?.name ?? "Unknown Routine",
-    category: "break-building",
-    anchorSystem: "black_pink",
-    spotMarkers: allSpots,
-    ballPlacements: [],
-  };
-};
-
 export const getRoutineReferenceImageByRoutineId = (routineId: string): any | undefined => {
   return byRoutineId.get(routineId)?.referenceImage;
-};
-
-export const isRoutineAREnabled = (routine: Routine | undefined): boolean => {
-  if (!routine) return false;
-  const definition = byRoutineId.get(routine.id);
-  return Boolean(definition?.referenceImage);
-};
-
-export const isRoutineARBadgeVisible = (routine: Routine | undefined): boolean => {
-  if (!routine) return false;
-  const definition = byRoutineId.get(routine.id);
-  if (!definition?.referenceImage) return false;
-  return definition.category !== "fundamentals";
 };
 
 /** routineLayouts' "white" cue ball to table.ts's "cue" - the only name that differs. */

@@ -364,7 +364,6 @@ export const sessionsLabel = (first: Date, later: Date[]): string => {
   return all.map(fmt).join(" & ");
 };
 
-
 const isMidnightUtc = (iso: string) => /T00:00(:00(\.0+)?)?(Z|\+00(:00)?)$/.test(iso);
 
 /** The (event, round) pairs whose session times are actually set. snooker.org fills in a round's
@@ -582,10 +581,6 @@ export const parseFrameScores = (text: string | null): FrameSession[] => {
   }
   return sessions;
 };
-
-// ------------------------------------------------------------------ bracket (snooker.org's candidates, t=18)
-
-export type DrawLink = { fromEvent: number; fromRound: number; fromNumber: number; toEvent: number; toRound: number; toNumber: number; toIndex: number };
 export type DrawLinks = Map<string, { event: number; round: number; number: number }>;
 
 export const slotKey = (event: number, round: number, number: number, side: number) => `${event}:${round}:${number}:${side}`;

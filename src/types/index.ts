@@ -100,39 +100,6 @@ export interface Routine {
   updated_at: string;
 }
 
-export interface PracticeSession {
-  id: string;
-  user_id: string;
-  title?: string;
-  date: string;
-  duration_minutes?: number;
-  total_score?: number;
-  max_possible_score?: number;
-  completion_percentage?: number;
-  notes?: string;
-  location?: string;
-  sync_status: SyncStatus;
-  local_id?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface SessionResult {
-  id: string;
-  session_id: string;
-  routine_id: string;
-  routine?: Routine;
-  order_index: number;
-  score?: number;
-  max_score?: number;
-  percentage?: number;
-  attempts?: number;
-  success_count?: number;
-  duration_minutes?: number;
-  notes?: string;
-  created_at: string;
-}
-
 export interface Match {
   id: string;
   user_id: string;
@@ -157,18 +124,6 @@ export interface Match {
   sync_status: SyncStatus;
   created_at: string;
   updated_at: string;
-}
-
-export interface FrameScore {
-  id: string;
-  match_id: string;
-  frame_number: number;
-  user_score: number;
-  opponent_score: number;
-  winner?: "user" | "opponent";
-  user_break?: number;
-  opponent_break?: number;
-  created_at: string;
 }
 
 export interface LiveFrameBreakEntry {

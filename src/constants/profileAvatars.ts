@@ -228,38 +228,3 @@ export const getPresetAvatarId = (avatarId?: string) => {
   if (avatarId === "green-baize") return "focus-mode";
   return SNOOKER_PRESET_AVATARS.find((item) => item.id === avatarId)?.id ?? "black-ball";
 };
-
-export const isAvatarUnlocked = (
-  avatar: PresetAvatar,
-  stats: {
-    matchesWon: number;
-    matchesPlayed: number;
-    sessionsLogged: number;
-    bestBreak: number;
-    longestWinStreak: number;
-    playerLevel: number;
-  }
-): boolean => {
-  if (!avatar.unlockCondition) return true;
-
-  const { type, value } = avatar.unlockCondition;
-
-  switch (type) {
-    case "matches_won":
-      return stats.matchesWon >= value;
-    case "matches_played":
-      return stats.matchesPlayed >= value;
-    case "sessions_logged":
-      return stats.sessionsLogged >= value;
-    case "best_break":
-      return stats.bestBreak >= value;
-    case "win_streak":
-      return stats.longestWinStreak >= value;
-    case "level":
-      return stats.playerLevel >= value;
-    case "win_rate":
-      return false; // Not tracked yet
-    default:
-      return true;
-  }
-};

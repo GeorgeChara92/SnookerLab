@@ -21,17 +21,6 @@ type Result = { ok: true } | { ok: false; message: string };
 const explain = (error: { message?: string } | null) =>
   error?.message ?? "Something went wrong. Try again.";
 
-/** Groups this coach has made. */
-export const listMyCoachGroups = async (coachId: string): Promise<CoachGroup[]> => {
-  const { data, error } = await supabase
-    .from("coach_groups")
-    .select(COACH_GROUP_COLUMNS)
-    .eq("coach_id", coachId)
-    .order("created_at", { ascending: false });
-  if (error || !data) return [];
-  return data.map(coachGroupFromRow);
-};
-
 /** Groups a player has been added to, by any coach. */
 export const listMemberCoachGroups = async (playerId: string): Promise<CoachGroup[]> => {
   const { data: memberships } = await supabase.from("coach_group_members").select("group_id").eq("player_id", playerId);

@@ -234,14 +234,6 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
 ];
 
-export const getAchievementById = (id: string): Achievement | undefined => {
-  return ACHIEVEMENTS.find((a) => a.id === id);
-};
-
-export const getAchievementsByCategory = (category: AchievementCategory): Achievement[] => {
-  return ACHIEVEMENTS.filter((a) => a.category === category);
-};
-
 /** The XP each level starts at, and what a player at that level is called. */
 export const LEVELS = [
   { xp: 0, title: "Rookie" },

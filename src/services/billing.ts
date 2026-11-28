@@ -83,16 +83,6 @@ export const getBillingUnavailableReason = () => {
 
 export const isBillingConfigured = () => !getBillingUnavailableReason();
 
-export const isUsingRevenueCatTestKey = () => {
-  const apiKey = getApiKey();
-  if (!apiKey) return false;
-
-  if (Platform.OS === "ios") return !apiKey.startsWith("appl_");
-  if (Platform.OS === "android") return !apiKey.startsWith("goog_") && !apiKey.startsWith("amzn_");
-
-  return false;
-};
-
 export const initBilling = async (appUserId: string) => {
   const unavailableReason = getBillingUnavailableReason();
   if (unavailableReason) {
@@ -371,10 +361,6 @@ export const restoreBillingPurchases = async () => {
   return Purchases.restorePurchases();
 };
 
-export const hasProEntitlement = (profile: CustomerInfo): boolean => {
-  return tierFromCustomerInfo(profile) !== "free";
-};
-
 export type BillingSubscriptionState = {
   tier: SubscriptionTier;
   /** False once the subscription has been cancelled but access has not yet run out. */
@@ -448,42 +434,6 @@ export const tierFromCustomerInfo = (profile: CustomerInfo): SubscriptionTier =>
   return "free";
 };
 
-export const resolveTierFromPurchaseResult = (
-  result: PurchaseTierResult,
-  requestedTier: Exclude<SubscriptionTier, "free">
-): SubscriptionTier => {
-  const centuryProducts = [CENTURY_PRODUCT_ID, PRO_MONTHLY_PRODUCT_ID, CENTURY_ANNUAL_PRODUCT_ID].map((value) =>
-    value.toLowerCase()
-  );
-  const halfCenturyProducts = [HALF_CENTURY_PRODUCT_ID, HALF_CENTURY_ANNUAL_PRODUCT_ID].map((value) => value.toLowerCase());
-
-  if (requestedTier === "century") {
-    const purchased = result.purchasedProductIdentifier.toLowerCase();
-    const selected = result.selectedProductIdentifier.toLowerCase();
-    if (centuryProducts.includes(purchased) || centuryProducts.includes(selected)) {
-      return "century";
-    }
-  }
-
-  const resolvedFromCustomer = tierFromCustomerInfo(result.customerInfo);
-  if (resolvedFromCustomer === "century") return "century";
-  if (resolvedFromCustomer === "half_century") {
-    if (centuryProducts.includes(result.purchasedProductIdentifier.toLowerCase())) {
-      return "century";
-    }
-    return "half_century";
-  }
-
-  if (centuryProducts.includes(result.purchasedProductIdentifier.toLowerCase())) {
-    return "century";
-  }
-  if (halfCenturyProducts.includes(result.purchasedProductIdentifier.toLowerCase())) {
-    return "half_century";
-  }
-
-  return requestedTier;
-};
-
 /**
  * Asks the server to re-check this user's entitlements with RevenueCat and store the result.
  * The tier lives in app_metadata, which the client cannot write, so this is the only way it
@@ -499,14 +449,6 @@ export const syncSubscriptionWithServer = async () => {
   const { data, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
   return data.user;
-};
-
-export const presentProPaywallIfNeeded = async () => {
-  throw new Error("RevenueCat paywall UI is not wired yet in this build.");
-};
-
-export const presentProPaywall = async () => {
-  throw new Error("RevenueCat paywall UI is not wired yet in this build.");
 };
 
 export const presentCustomerCenter = async () => {

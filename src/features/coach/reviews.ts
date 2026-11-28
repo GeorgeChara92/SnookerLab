@@ -63,9 +63,3 @@ export const upsertCoachReview = async (coachId: string, playerId: string, ratin
   if (error) return { ok: false, message: explain(error) };
   return { ok: true };
 };
-
-export const deleteCoachReview = async (reviewId: string): Promise<Result> => {
-  const { error } = await supabase.from("coach_reviews").delete().eq("id", reviewId);
-  if (error) return { ok: false, message: explain(error) };
-  return { ok: true };
-};

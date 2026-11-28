@@ -223,5 +223,3 @@ export const CATEGORY_BALL: Record<string, BallColourName> = {
   "cat-cue-ball-control": "blue",
   "cat-long-potting": "pink",
 };
-
-export const getCategoryBall = (categoryId: string): BallColourName => CATEGORY_BALL[categoryId] ?? "red";

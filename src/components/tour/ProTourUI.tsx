@@ -1,11 +1,10 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import {
-  dayLabel,
   matchStatus,
   playerName,
   resultPending,
@@ -405,50 +404,6 @@ export const SectionTitle = ({ title, action, onAction }: { title: string; actio
         </Pressable>
       ) : null}
     </View>
-  );
-};
-
-/** The day strip: Yesterday · Today · Tomorrow · Sat 18 Oct... with a dot on a day that has live matches. */
-export const DayBar = ({
-  days,
-  selected,
-  onSelect,
-}: {
-  days: Array<{ dayKey: string; liveCount: number; matchCount: number }>;
-  selected: string | null;
-  onSelect: (dayKey: string) => void;
-}) => {
-  const { colors } = useAppTheme();
-  const scroller = useRef<ScrollView>(null);
-  const index = days.findIndex((d) => d.dayKey === selected);
-  useEffect(() => {
-    if (index > 1) scroller.current?.scrollTo({ x: Math.max(0, (index - 1) * 92), animated: false });
-  }, [index]);
-  return (
-    <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayBar}>
-      {days.map((day) => {
-        const on = day.dayKey === selected;
-        return (
-          <Pressable
-            key={day.dayKey}
-            onPress={() => onSelect(day.dayKey)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            style={[styles.dayChip, { backgroundColor: on ? colors.primary : colors.surface, borderColor: on ? colors.primary : colors.border }]}
-          >
-            <View style={styles.dayChipTop}>
-              {day.liveCount ? <LiveDot size={6} /> : null}
-              <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.dayChipLabel, { color: on ? colors.onPrimary : colors.text }]}>
-                {dayLabel(day.dayKey)}
-              </Text>
-            </View>
-            <Text style={[styles.dayChipCount, { color: on ? colors.onPrimary : colors.textSubtle }]}>
-              {day.matchCount} {day.matchCount === 1 ? "match" : "matches"}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
   );
 };
 
