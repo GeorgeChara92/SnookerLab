@@ -46,7 +46,8 @@ type Case = {
 };
 
 /** Where each kind of reported thing lives; each has a hidden_at an admin can set. */
-const TABLES: Record<string, string> = {
+/** The tables a report can point at, all of which have a hidden_at column. */
+const TABLES: Record<string, "profiles" | "messages" | "groups" | "shared_routines"> = {
   profile: "profiles",
   message: "messages",
   group: "groups",

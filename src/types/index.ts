@@ -303,7 +303,8 @@ export interface SessionLogResult {
 
 export interface SessionLog {
   id: string;
-  template_id: string;
+  /** Null once the template this was played from has been deleted. */
+  template_id: string | null;
   template_name: string;
   date: string;
   recorded_at: string;

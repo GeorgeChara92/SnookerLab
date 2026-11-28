@@ -6,6 +6,7 @@ import {
   TournamentEntryMode,
   TournamentFrameScore,
   TournamentFixture,
+  TournamentFixtureStatus,
   TournamentPairingMode,
   TournamentType,
 } from "../types";
@@ -15,6 +16,9 @@ import { computeLeagueStandings } from "../features/tournaments/leagueStandings"
 import { buildLeagueSchedule } from "../features/tournaments/leagueSchedule";
 import { dateKeyFrom, todayKey } from "../utils/date";
 import { flushOutbox, queueWrite, registerSyncHandler } from "../sync/outbox";
+
+/** The database stores the status as text; anything but "completed" is still to play. */
+const fixtureStatus = (value: string): TournamentFixtureStatus => (value === "completed" ? "completed" : "pending");
 
 type CreateTournamentInput = {
   name: string;
@@ -251,7 +255,7 @@ export const useTournamentsStore = create<TournamentsState>()(
             score_a: row.score_a ?? undefined,
             score_b: row.score_b ?? undefined,
             winner: row.winner ?? undefined,
-            status: row.status,
+            status: fixtureStatus(row.status),
             frame_scores: local?.frame_scores,
           };
         });
@@ -482,7 +486,7 @@ export const useTournamentsStore = create<TournamentsState>()(
             score_a: row.score_a ?? undefined,
             score_b: row.score_b ?? undefined,
             winner: row.winner ?? undefined,
-            status: row.status,
+            status: fixtureStatus(row.status),
             frame_scores: framesByFixture.get(row.id),
           });
           fixturesByTournament.set(row.tournament_id, list);

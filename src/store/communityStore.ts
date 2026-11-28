@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { supabase } from "../api/supabase";
+import { supabase, type TablesInsert } from "../api/supabase";
 import { safeStorage } from "../utils/storage";
 import { useAuthStore } from "./authStore";
 import { setBlockedWords } from "../features/community/wordFilter";
@@ -150,7 +150,7 @@ export const useCommunityStore = create<CommunityState>()(
           const authUser = useAuthStore.getState().user;
           const fullName = authUser?.full_name?.trim();
           if (!meRow && fullName) {
-            const seed: Record<string, unknown> = { id: userId };
+            const seed: TablesInsert<"profiles"> = { id: userId };
             seed.display_name = fullName;
             if (authUser?.handle) seed.handle = authUser.handle;
             if (authUser?.bio) seed.bio = authUser.bio;
@@ -203,7 +203,7 @@ export const useCommunityStore = create<CommunityState>()(
         saveMe: async (patch) => {
           const { ownerId, me } = get();
           if (!ownerId) return { ok: false, message: "Sign in first." };
-          const row: Record<string, unknown> = { id: ownerId };
+          const row: TablesInsert<"profiles"> = { id: ownerId };
           if (patch.handle !== undefined) row.handle = patch.handle;
           if (patch.bio !== undefined) row.bio = patch.bio?.trim() || null;
           if (patch.discoverable !== undefined) row.discoverable = patch.discoverable;

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { safeStorage } from "../utils/storage";
 import { LiveFrameRecord, Match } from "../types";
-import { supabase } from "../api/supabase";
+import { supabase, type Json, type TablesInsert } from "../api/supabase";
 import { flushOutbox, queueWrite, registerSyncHandler, useOutboxStore } from "../sync/outbox";
 import { isSubscriptionLimitError } from "../constants/subscription";
 import { mirrorFrame, mirrorMatch } from "../features/matches/linked";
@@ -163,11 +163,11 @@ const loadLinkedMatches = async (userId: string) => {
  * be written to disk and sent later. The store runs these directly; the outbox runs the same
  * ones when the phone could not reach Supabase at the time.
  */
-type MatchCreate = { matchId: string; row: Record<string, any> };
+type MatchCreate = { matchId: string; row: TablesInsert<"matches"> };
 
 type FrameSync = {
   matchId: string;
-  frame: Record<string, any>;
+  frame: TablesInsert<"match_frames">;
   summary: { user_score: number; opponent_score: number; frames_played: number; result: Match["result"] };
   updatedAt: string;
   userId: string;
@@ -399,8 +399,9 @@ export const useMatchesStore = create<MatchesState>()(
           winner: frameData.winner,
           highest_break_user: frameData.highest_break_user,
           highest_break_opponent: frameData.highest_break_opponent,
-          breaks: frameData.breaks,
-          events: frameData.events,
+          // jsonb columns: the typed lists go in as they are.
+          breaks: frameData.breaks as unknown as Json,
+          events: frameData.events as unknown as Json,
           abandoned: frameData.abandoned ?? false,
           updated_at: nowIso,
         };

@@ -9,7 +9,8 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "gen:types": "npx supabase gen types typescript --project-id hqwmnzrksivkervvnmwa --schema public > src/api/database.types.ts"
   },
   "dependencies": {
     "@dicebear/core": "^9.4.3",

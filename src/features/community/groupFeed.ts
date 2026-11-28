@@ -1,4 +1,4 @@
-import { supabase } from "../../api/supabase";
+import { supabase, type Json } from "../../api/supabase";
 import type { ActivityDraft, ActivityKind } from "./activityItems";
 
 /**
@@ -37,7 +37,7 @@ export const postActivity = async (userId: string, drafts: ActivityDraft[]): Pro
       kind: draft.kind,
       title: draft.title,
       detail: draft.detail,
-      payload: draft.payload,
+      payload: draft.payload as Json,
       dedupe_key: draft.dedupeKey,
     })),
     { onConflict: "user_id,dedupe_key", ignoreDuplicates: true }

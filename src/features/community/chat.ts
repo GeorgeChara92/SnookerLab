@@ -1,4 +1,4 @@
-import { supabase } from "../../api/supabase";
+import { supabase, type Json } from "../../api/supabase";
 import { PROFILE_COLUMNS, profileFromRow, type PublicProfile } from "./types";
 
 /**
@@ -170,7 +170,7 @@ export const sendMessage = async (
 ): Promise<Result<Message>> => {
   const { data, error } = await supabase
     .from("messages")
-    .insert({ conversation_id: conversationId, body: body.trim().slice(0, 2000), kind, payload })
+    .insert({ conversation_id: conversationId, body: body.trim().slice(0, 2000), kind, payload: payload as Json })
     .select("id, conversation_id, sender, kind, body, payload, hidden_at, created_at")
     .single();
   return error || !data ? { ok: false, message: explain(error) } : { ok: true, value: messageFromRow(data) };

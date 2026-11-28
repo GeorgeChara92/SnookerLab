@@ -1,6 +1,7 @@
 // Supabase client configuration for React Native
 import { createClient } from "@supabase/supabase-js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { Database } from "./database.types";
 
 // Get environment variables from Expo
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
@@ -36,7 +37,7 @@ const ExpoAsyncStorageAdapter = {
   },
 };
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: ExpoAsyncStorageAdapter,
     autoRefreshToken: true,
@@ -45,13 +46,5 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
-// Type helpers for database tables
-export type Tables = {
-  users: any;
-  routines: any;
-  practice_sessions: any;
-  session_results: any;
-  matches: any;
-  frame_scores: any;
-  ai_analyses: any;
-};
+// Generated from the live database: npm run gen:types after a migration.
+export type { Database, Json, Tables, TablesInsert, TablesUpdate } from "./database.types";
