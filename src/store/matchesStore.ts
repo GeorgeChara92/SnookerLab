@@ -16,7 +16,16 @@ interface MatchesState {
   addMatch: (match: Omit<Match, "id" | "created_at" | "updated_at">) => Promise<Match>;
   updateMatch: (id: string, updates: Partial<Match>) => Promise<void>;
   deleteMatch: (id: string) => Promise<void>;
-  saveFrameRecord: (matchId: string, frame: Omit<LiveFrameRecord, "id" | "match_id" | "created_at">) => Promise<void>;
+  /**
+   * Saves one frame and brings the match's score up to date. "live" (the default) is a frame
+   * scored on the scoreboard; "manual" is a frame score typed in with a result, which leaves the
+   * match marked as entered by hand.
+   */
+  saveFrameRecord: (
+    matchId: string,
+    frame: Omit<LiveFrameRecord, "id" | "match_id" | "created_at">,
+    mode?: "live" | "manual"
+  ) => Promise<void>;
   getFrameRecordsByMatchId: (matchId: string) => LiveFrameRecord[];
   getNextFrameNumber: (matchId: string) => number;
   getMatches: () => Match[];
@@ -71,6 +80,7 @@ const mapDbMatch = (row: any): Match => ({
   result: row.result,
   notes: row.notes ?? undefined,
   recording_mode: row.recording_mode ?? undefined,
+  highest_break: row.highest_break ?? undefined,
   sync_status: "synced",
   created_at: row.created_at,
   updated_at: row.updated_at,
@@ -171,6 +181,8 @@ type FrameSync = {
   summary: { user_score: number; opponent_score: number; frames_played: number; result: Match["result"] };
   updatedAt: string;
   userId: string;
+  /** Left out by frames queued before typed-in frames existed: those were all live. */
+  mode?: "live" | "manual";
 };
 
 /** Whether a match is still waiting to reach the server, so what follows has to wait behind it. */
@@ -218,7 +230,7 @@ const pushFrameSync = async (job: FrameSync) => {
       opponent_score: job.summary.opponent_score,
       frames_played: job.summary.frames_played,
       result: job.summary.result,
-      recording_mode: "live",
+      recording_mode: job.mode ?? "live",
       updated_at: job.updatedAt,
     })
     .eq("id", job.matchId)
@@ -276,6 +288,8 @@ export const useMatchesStore = create<MatchesState>()(
           result: matchData.result,
           notes: matchData.notes ?? null,
           recording_mode: matchData.recording_mode ?? null,
+          // Only sent when there is one, so a match saves the same as ever when there is not.
+          ...(matchData.highest_break !== undefined ? { highest_break: matchData.highest_break } : {}),
           created_at: now,
           updated_at: now,
         };
@@ -316,6 +330,7 @@ export const useMatchesStore = create<MatchesState>()(
           "result",
           "notes",
           "recording_mode",
+          "highest_break",
         ];
 
         keys.forEach((key) => {
@@ -377,7 +392,7 @@ export const useMatchesStore = create<MatchesState>()(
         }
       },
 
-      saveFrameRecord: async (matchId, frameData) => {
+      saveFrameRecord: async (matchId, frameData, mode = "live") => {
         if (get().matches.find((item) => item.id === matchId)?.linked_by) return;
         const userId = await currentUserId();
         if (!userId) throw new Error("You need to be signed in to save a frame.");
@@ -426,7 +441,7 @@ export const useMatchesStore = create<MatchesState>()(
                   opponent_score: summary.opponent_score,
                   frames_played: summary.frames_played,
                   result: summary.result,
-                  recording_mode: "live",
+                  recording_mode: mode,
                   updated_at: nowIso,
                 }
               : match
@@ -439,6 +454,7 @@ export const useMatchesStore = create<MatchesState>()(
           summary,
           updatedAt: nowIso,
           userId,
+          mode,
         };
 
         try {

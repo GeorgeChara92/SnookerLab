@@ -5,7 +5,7 @@ import { useNavigation, useRoute, type RouteProp } from "@react-navigation/nativ
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuthStore, useMatchesStore } from "../../store";
-import type { MatchResult, MatchType, MatchesStackParamList } from "../../types";
+import type { MatchType, MatchesStackParamList } from "../../types";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { TierPaywallModal } from "../../components/subscription";
@@ -16,6 +16,8 @@ import { findOpponent, knownOpponents, searchOpponents } from "../../features/ma
 import { useCommunityStore } from "../../store/communityStore";
 import { CommunityAvatar } from "../../components/community/CommunityAvatar";
 import { nameOf, type PublicProfile } from "../../features/community/types";
+import { manualResult, type FrameRow } from "../../features/matches/manualResult";
+import { MAX_BREAK, parseBreak } from "../../features/matches/breaks";
 
 import { useShallow } from "zustand/react/shallow";
 type Mode = "live" | "result";
@@ -47,6 +49,7 @@ export const NewMatchScreen = () => {
   const subscription = useSubscriptionAccess();
   const matches = useMatchesStore((state) => state.matches);
   const addMatch = useMatchesStore((state) => state.addMatch);
+  const saveFrameRecord = useMatchesStore((state) => state.saveFrameRecord);
 
   const known = useMemo(() => knownOpponents(matches), [matches]);
   const [mode, setMode] = useState<Mode>("live");
@@ -84,6 +87,9 @@ export const NewMatchScreen = () => {
   const [matchType, setMatchType] = useState<MatchType>(prefill?.matchType ?? "casual");
   const [userFrames, setUserFrames] = useState("");
   const [opponentFrames, setOpponentFrames] = useState("");
+  // Each frame's score, optional: when given, they decide the match score.
+  const [frameRows, setFrameRows] = useState<FrameRow[]>([]);
+  const [highBreak, setHighBreak] = useState("");
   const [focused, setFocused] = useState(!prefill?.opponentName);
   const [saving, setSaving] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -126,10 +132,15 @@ export const NewMatchScreen = () => {
     dialog.alert({ title, message, icon: "information-outline", confirmLabel: "OK" });
 
   const name = (match?.name ?? opponent).trim();
-  const uFrames = Math.max(0, parseInt(userFrames, 10) || 0);
-  const oFrames = Math.max(0, parseInt(opponentFrames, 10) || 0);
-  const result: MatchResult = uFrames > oFrames ? "win" : uFrames < oFrames ? "loss" : "draw";
-  const ready = Boolean(name) && (mode === "live" || uFrames + oFrames > 0);
+  const typed = manualResult(userFrames, opponentFrames, frameRows);
+  const uFrames = typed.userFrames;
+  const oFrames = typed.opponentFrames;
+  const ready = Boolean(name) && (mode === "live" || (uFrames + oFrames > 0 && !typed.problems.length));
+
+  const setFrame = (index: number, side: keyof FrameRow, value: string) =>
+    setFrameRows((rows) => rows.map((row, i) => (i === index ? { ...row, [side]: value } : row)));
+  const addFrame = () => setFrameRows((rows) => [...rows, { user: "", opponent: "" }]);
+  const removeFrame = (index: number) => setFrameRows((rows) => rows.filter((_, i) => i !== index));
 
   const start = async () => {
     if (!subscription.canCreateMatch) {
@@ -140,8 +151,18 @@ export const NewMatchScreen = () => {
       alert("Add an opponent first", "A match needs a name for the other side of the scoreboard.");
       return;
     }
+    if (mode === "result" && typed.problems.length) {
+      const first = typed.problems[0];
+      alert(
+        `Check frame ${first.frame}`,
+        first.reason === "level"
+          ? "A frame cannot finish level. Enter the score after the re-spotted black, or clear the frame."
+          : "Enter both scores for the frame, or clear it."
+      );
+      return;
+    }
     if (mode === "result" && uFrames + oFrames === 0) {
-      alert("Add the score first", "Enter the frames each of you won.");
+      alert("Add the score first", "Enter the frames each of you won, or the score of each frame.");
       return;
     }
     setSaving(true);
@@ -158,10 +179,27 @@ export const NewMatchScreen = () => {
         frames_played: mode === "live" ? 0 : uFrames + oFrames,
         user_score: mode === "live" ? 0 : uFrames,
         opponent_score: mode === "live" ? 0 : oFrames,
-        result: mode === "live" ? "draw" : result,
+        result: mode === "live" ? "draw" : typed.result,
         recording_mode: mode === "live" ? "live" : "manual",
+        highest_break: mode === "live" ? undefined : parseBreak(highBreak),
         sync_status: "pending",
       });
+      // Frame scores follow the match through the outbox, in order behind it.
+      if (mode === "result") {
+        for (const frame of typed.frames) {
+          await saveFrameRecord(
+            created.id,
+            {
+              ...frame,
+              highest_break_user: 0,
+              highest_break_opponent: 0,
+              breaks: [],
+              events: [],
+            },
+            "manual"
+          );
+        }
+      }
       if (mode === "live") navigation.replace("LiveFrameScoring", { matchId: created.id });
       else navigation.replace("MatchDetail", { matchId: created.id });
     } catch {
@@ -387,17 +425,23 @@ export const NewMatchScreen = () => {
           </>
         ) : (
           <>
-            <Text style={[styles.label, { color: colors.textMuted }]}>FRAMES WON</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>MATCH SCORE</Text>
+            <Text style={[styles.help, { color: colors.textMuted }]}>
+              {typed.fromFrames ? "Worked out from the frame scores below." : "How many frames each of you won."}
+            </Text>
             <View style={styles.scoreRow}>
               <View style={styles.flex}>
                 <Text style={[styles.scoreName, { color: colors.textMuted }]}>You</Text>
                 <TextInput
-                  value={userFrames}
+                  value={typed.fromFrames ? String(uFrames) : userFrames}
                   onChangeText={setUserFrames}
+                  editable={!typed.fromFrames}
                   keyboardType="number-pad"
+                  maxLength={2}
                   placeholder="0"
                   placeholderTextColor={colors.textMuted}
-                  style={[inputStyle, styles.scoreInput]}
+                  accessibilityLabel="Frames you won"
+                  style={[inputStyle, styles.scoreInput, typed.fromFrames ? { opacity: 0.7 } : null]}
                 />
               </View>
               <Text style={[styles.vs, { color: colors.textMuted }]}>v</Text>
@@ -406,15 +450,97 @@ export const NewMatchScreen = () => {
                   {name || "Opponent"}
                 </Text>
                 <TextInput
-                  value={opponentFrames}
+                  value={typed.fromFrames ? String(oFrames) : opponentFrames}
                   onChangeText={setOpponentFrames}
+                  editable={!typed.fromFrames}
                   keyboardType="number-pad"
+                  maxLength={2}
                   placeholder="0"
                   placeholderTextColor={colors.textMuted}
-                  style={[inputStyle, styles.scoreInput]}
+                  accessibilityLabel={`Frames ${name || "your opponent"} won`}
+                  style={[inputStyle, styles.scoreInput, typed.fromFrames ? { opacity: 0.7 } : null]}
                 />
               </View>
             </View>
+
+            <Text style={[styles.label, { color: colors.textMuted }]}>FRAME SCORES · OPTIONAL</Text>
+            {frameRows.map((row, index) => {
+              const problem = typed.problems.find((item) => item.frame === index + 1);
+              return (
+                <View key={index}>
+                  <View style={styles.frameRow}>
+                    <Text style={[styles.frameLabel, { color: colors.textMuted }]}>Frame {index + 1}</Text>
+                    <TextInput
+                      value={row.user}
+                      onChangeText={(value) => setFrame(index, "user", value)}
+                      keyboardType="number-pad"
+                      maxLength={3}
+                      placeholder="You"
+                      placeholderTextColor={colors.textMuted}
+                      accessibilityLabel={`Your points in frame ${index + 1}`}
+                      style={[inputStyle, styles.frameInput, problem ? { borderColor: colors.danger } : null]}
+                    />
+                    <Text style={[styles.frameDash, { color: colors.textMuted }]}>–</Text>
+                    <TextInput
+                      value={row.opponent}
+                      onChangeText={(value) => setFrame(index, "opponent", value)}
+                      keyboardType="number-pad"
+                      maxLength={3}
+                      placeholder="Them"
+                      placeholderTextColor={colors.textMuted}
+                      accessibilityLabel={`Points for ${name || "your opponent"} in frame ${index + 1}`}
+                      style={[inputStyle, styles.frameInput, problem ? { borderColor: colors.danger } : null]}
+                    />
+                    <Pressable
+                      onPress={() => removeFrame(index)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove frame ${index + 1}`}
+                      hitSlop={8}
+                      style={styles.frameRemove}
+                    >
+                      <MaterialCommunityIcons name="close" size={18} color={colors.textMuted} />
+                    </Pressable>
+                  </View>
+                  {problem ? (
+                    <Text style={[styles.frameProblem, { color: colors.danger }]}>
+                      {problem.reason === "level" ? "A frame cannot finish level." : "Enter both scores, or clear the frame."}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
+            <Pressable
+              onPress={addFrame}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.addFrame,
+                { borderColor: colors.border, backgroundColor: pressed ? colors.surfaceMuted : colors.surface },
+              ]}
+            >
+              <MaterialCommunityIcons name="plus" size={18} color={colors.primary} />
+              <Text style={[styles.addFrameText, { color: colors.primary }]}>
+                {frameRows.length ? "Add another frame" : "Add each frame's score"}
+              </Text>
+            </Pressable>
+
+            <Text style={[styles.label, { color: colors.textMuted }]}>YOUR HIGHEST BREAK · OPTIONAL</Text>
+            <TextInput
+              value={highBreak}
+              onChangeText={setHighBreak}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="e.g. 34"
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel="Your highest break in the match"
+              style={inputStyle}
+            />
+            {(parseInt(highBreak, 10) || 0) > MAX_BREAK ? (
+              <Text style={[styles.frameProblem, { color: colors.danger, marginLeft: 0 }]}>
+                The highest possible break is {MAX_BREAK}, so it will be saved as {MAX_BREAK}.
+              </Text>
+            ) : (
+              <Text style={[styles.help, { color: colors.textMuted }]}>Counts towards your best break in Stats.</Text>
+            )}
           </>
         )}
 
@@ -561,6 +687,24 @@ const styles = StyleSheet.create({
   scoreName: { fontSize: 13, fontWeight: "700", marginBottom: 6 },
   scoreInput: { fontSize: 28, fontWeight: "800", textAlign: "center", minHeight: 64 },
   vs: { fontSize: 16, fontWeight: "700", paddingBottom: 20 },
+  help: { fontSize: 13, lineHeight: 18, marginTop: -2 },
+  frameRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
+  frameLabel: { width: 64, fontSize: 13, fontWeight: "700" },
+  frameInput: { flex: 1, minWidth: 0, textAlign: "center", fontSize: 18, fontWeight: "700" },
+  frameDash: { fontSize: 16, fontWeight: "700" },
+  frameRemove: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  frameProblem: { fontSize: 12, fontWeight: "600", marginTop: 4, marginLeft: 64 + SPACING.sm },
+  addFrame: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: HIT_TARGET,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderRadius: RADIUS.md,
+  },
+  addFrameText: { fontSize: 15, fontWeight: "700" },
   start: {
     flexDirection: "row",
     alignItems: "center",

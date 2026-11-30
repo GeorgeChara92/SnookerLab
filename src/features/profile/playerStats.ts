@@ -75,8 +75,14 @@ export const computePlayerStats = (
     matchesLost,
     matchesPlayed: matches.length,
     sessionsLogged: sessions.length + entries.length,
-    bestBreak: frames.reduce((best, frame) => Math.max(best, frame.highest_break_user ?? 0), 0),
-    centuries: frames.filter((frame) => (frame.highest_break_user ?? 0) >= 100).length,
+    // A result typed in by hand can carry the player's high break in that match.
+    bestBreak: Math.max(
+      frames.reduce((best, frame) => Math.max(best, frame.highest_break_user ?? 0), 0),
+      ...matches.map((match) => match.highest_break ?? 0)
+    ),
+    centuries:
+      frames.filter((frame) => (frame.highest_break_user ?? 0) >= 100).length +
+      matches.filter((match) => (match.highest_break ?? 0) >= 100).length,
     longestWinStreak,
     longestPracticeStreak: longestRun(practiceDays(sessions, entries)),
     routinesTried: tried.size,

@@ -17,7 +17,7 @@ export const matchShareFor = (
     liveFramesByMatch,
     bestOf ? Math.floor(bestOf / 2) + 1 : undefined
   );
-  const high = matchCard(liveFramesByMatch[match.id] ?? []).highUser;
+  const high = matchCard(liveFramesByMatch[match.id] ?? [], match.highest_break).highUser;
   return {
     kind: "match",
     opponent: match.opponent_name,

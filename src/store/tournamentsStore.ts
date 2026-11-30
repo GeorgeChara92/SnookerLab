@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { safeStorage } from "../utils/storage";
 import {
+  LeagueMatchLength,
+  LeagueScoring,
   Tournament,
   TournamentEntryMode,
   TournamentFrameScore,
@@ -14,6 +16,7 @@ import { supabase } from "../api/supabase";
 import { buildKnockoutFixtures, isBye, recomputeKnockoutTree } from "../features/tournaments/knockout";
 import { computeLeagueStandings } from "../features/tournaments/leagueStandings";
 import { buildLeagueSchedule } from "../features/tournaments/leagueSchedule";
+import { fixtureScore } from "../features/tournaments/league";
 import { dateKeyFrom, todayKey } from "../utils/date";
 import { flushOutbox, queueWrite, registerSyncHandler } from "../sync/outbox";
 
@@ -32,6 +35,13 @@ type CreateTournamentInput = {
   previousChampion?: string;
   notes?: string;
   manualFixtures?: Array<{ participantA: string; participantB: string }>;
+  /** League only. */
+  scoring?: LeagueScoring;
+  matchLength?: LeagueMatchLength;
+  season?: string;
+  startDate?: string;
+  daysBetween?: number;
+  participantIds?: Record<string, string>;
 };
 
 interface TournamentsState {
@@ -46,7 +56,7 @@ interface TournamentsState {
   updateFixtureResult: (
     tournamentId: string,
     fixtureId: string,
-    result: { frameScores: TournamentFrameScore[] }
+    result: { frameScores: TournamentFrameScore[]; highBreaks?: { a?: number; b?: number } }
   ) => Promise<"saved" | "queued">;
   deleteTournament: (tournamentId: string) => Promise<void>;
   getTournamentById: (tournamentId: string) => Tournament | undefined;
@@ -73,6 +83,9 @@ type FixtureSync = {
     score_b: number | null;
     winner: string | null;
     status: TournamentFixture["status"];
+    /** Leagues only; left out, the columns are not touched. */
+    high_break_a?: number | null;
+    high_break_b?: number | null;
   }>;
   /** Fixtures whose frames changed, with the rows that should replace them. */
   reframed: Array<{
@@ -139,7 +152,7 @@ const getTournamentChampion = (tournament: Tournament): string | null => {
     return finalFixture?.winner ?? null;
   }
 
-  return computeLeagueStandings(tournament.participants, tournament.fixtures)[0]?.name ?? null;
+  return computeLeagueStandings(tournament.participants, tournament.fixtures, tournament.scoring)[0]?.name ?? null;
 };
 
 const mapTournamentRow = (row: any, fixtures: TournamentFixture[]): Tournament => ({
@@ -155,6 +168,15 @@ const mapTournamentRow = (row: any, fixtures: TournamentFixture[]): Tournament =
   status: row.status,
   previous_champion: row.previous_champion ?? undefined,
   notes: row.notes ?? undefined,
+  scoring: row.scoring === "frames" ? "frames" : "match",
+  match_length: row.match_length === "fixed" ? "fixed" : "best_of",
+  season: row.season ?? undefined,
+  start_date: row.start_date ?? undefined,
+  days_between: row.days_between ?? undefined,
+  participant_ids:
+    row.participant_ids && typeof row.participant_ids === "object" && !Array.isArray(row.participant_ids)
+      ? (row.participant_ids as Record<string, string>)
+      : undefined,
   created_at: row.created_at,
   updated_at: row.updated_at,
 });
@@ -193,6 +215,18 @@ export const useTournamentsStore = create<TournamentsState>()(
             status,
             previous_champion: input.previousChampion ?? null,
             notes: input.notes?.trim() || null,
+            ...(input.tournamentType === "league"
+              ? {
+                  scoring: input.scoring ?? "match",
+                  match_length: input.matchLength ?? "best_of",
+                  season: input.season?.trim() || null,
+                  start_date: input.startDate ?? null,
+                  days_between: input.startDate ? (input.daysBetween ?? null) : null,
+                  participant_ids: Object.fromEntries(
+                    Object.entries(input.participantIds ?? {}).filter(([name]) => participants.includes(name))
+                  ),
+                }
+              : {}),
             created_at: now,
             updated_at: now,
           })
@@ -287,6 +321,12 @@ export const useTournamentsStore = create<TournamentsState>()(
             ? `Previous champion: ${previousChampion}${existing.notes ? ` | ${existing.notes}` : ""}`
             : existing.notes,
           previousChampion: previousChampion ?? undefined,
+          scoring: existing.scoring,
+          matchLength: existing.match_length,
+          season: existing.season,
+          startDate: existing.start_date,
+          daysBetween: existing.days_between,
+          participantIds: existing.participant_ids,
           manualFixtures:
             restartPairingMode === "manual" && preserveManual
               ? existing.fixtures
@@ -307,18 +347,21 @@ export const useTournamentsStore = create<TournamentsState>()(
           // Untouched ties keep their identity, so the rows on screen do not rebuild their
           // frame inputs every time someone else's result is saved.
           if (fixture.id !== fixtureId) return fixture;
-          const aWins = result.frameScores.filter((frame) => frame.winner === "a").length;
-          const bWins = result.frameScores.filter((frame) => frame.winner === "b").length;
-          const requiredWins = Math.floor(fixture.best_of_frames / 2) + 1;
-          const hasWinner = aWins >= requiredWins || bWins >= requiredWins;
-          const winner = hasWinner ? (aWins > bWins ? fixture.participant_a : fixture.participant_b) : undefined;
+          // A knockout tie is always best of; a league may play every frame, and be drawn.
+          const length = tournament.tournament_type === "league" ? (tournament.match_length ?? "best_of") : "best_of";
+          const score = fixtureScore(result.frameScores, fixture.best_of_frames, length);
+          const winner =
+            score.winner === "a" ? fixture.participant_a : score.winner === "b" ? fixture.participant_b : undefined;
           return {
             ...fixture,
-            frame_scores: result.frameScores,
-            score_a: aWins,
-            score_b: bWins,
+            frame_scores: score.frames,
+            score_a: score.a,
+            score_b: score.b,
             winner,
-            status: hasWinner ? ("completed" as const) : ("pending" as const),
+            status: score.complete ? ("completed" as const) : ("pending" as const),
+            ...(result.highBreaks
+              ? { high_break_a: result.highBreaks.a, high_break_b: result.highBreaks.b }
+              : {}),
           };
         });
 
@@ -357,6 +400,8 @@ export const useTournamentsStore = create<TournamentsState>()(
             prior.score_b !== fixture.score_b ||
             prior.winner !== fixture.winner ||
             prior.status !== fixture.status ||
+            prior.high_break_a !== fixture.high_break_a ||
+            prior.high_break_b !== fixture.high_break_b ||
             framesOf(prior) !== framesOf(fixture)
           );
         });
@@ -373,6 +418,9 @@ export const useTournamentsStore = create<TournamentsState>()(
             score_b: fixture.score_b ?? null,
             winner: fixture.winner ?? null,
             status: fixture.status,
+            ...(tournament.tournament_type === "league"
+              ? { high_break_a: fixture.high_break_a ?? null, high_break_b: fixture.high_break_b ?? null }
+              : {}),
           })),
           reframed: changed
             .filter((fixture) => framesOf(before.get(fixture.id)) !== framesOf(fixture))
@@ -488,6 +536,8 @@ export const useTournamentsStore = create<TournamentsState>()(
             winner: row.winner ?? undefined,
             status: fixtureStatus(row.status),
             frame_scores: framesByFixture.get(row.id),
+            high_break_a: row.high_break_a ?? undefined,
+            high_break_b: row.high_break_b ?? undefined,
           });
           fixturesByTournament.set(row.tournament_id, list);
         });

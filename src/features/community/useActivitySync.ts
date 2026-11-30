@@ -91,7 +91,7 @@ export const useActivitySync = (userId: string | null) => {
           liveFramesByMatch,
           bestOf ? Math.floor(bestOf / 2) + 1 : undefined
         );
-        const draft = matchActivity(match, highlights, matchCard(liveFramesByMatch[match.id] ?? []).highUser);
+        const draft = matchActivity(match, highlights, matchCard(liveFramesByMatch[match.id] ?? [], match.highest_break).highUser);
         if (draft) drafts.push(draft);
       });
 

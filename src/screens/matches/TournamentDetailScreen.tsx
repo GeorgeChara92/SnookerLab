@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
-import { useNavigation, useRoute, type NavigationProp, type RouteProp } from "@react-navigation/native";
+import { StackActions, useNavigation, useRoute, type NavigationProp, type RouteProp } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useDialog } from "../../components/ui/DialogProvider";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useTournamentsStore } from "../../store";
 import type { MatchesStackParamList, TournamentFixture, TournamentFrameScore } from "../../types";
-import { computeLeagueStandings } from "../../features/tournaments/leagueStandings";
 import { buildBracketRounds } from "../../features/tournaments/knockout";
 import { RADIUS, SCRIM, SPACING } from "../../constants";
 import { SyncBanner } from "../../components/ui/SyncBanner";
@@ -20,15 +19,6 @@ const triggerHaptic = async (type: "light" | "success") => {
     Vibration.vibrate(type === "light" ? 10 : 18);
   }
 };
-
-/** Initials for the opponent badge, so a long name still fits a 38pt circle. */
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
 
 const FixtureRow = ({
   fixture,
@@ -264,14 +254,9 @@ export const TournamentDetailScreen = () => {
   const dialog = useDialog();
   const { getTournamentById, updateFixtureResult, deleteTournament } = useTournamentsStore();
   const tournament = getTournamentById(tournamentId);
-  const [selectedLeaguePlayer, setSelectedLeaguePlayer] = useState<string>("All");
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [leagueTab, setLeagueTab] = useState<"fixtures" | "table">("fixtures");
   const [showChampionModal, setShowChampionModal] = useState(false);
   const [showActionsModal, setShowActionsModal] = useState(false);
   const [collapsedKnockoutRounds, setCollapsedKnockoutRounds] = useState<Record<number, boolean>>({});
-  const [expandedPairings, setExpandedPairings] = useState<Record<string, boolean>>({});
-  const [leagueStatusFilter, setLeagueStatusFilter] = useState<"all" | "to play" | "played">("all");
   const heroProgressAnim = useRef(new Animated.Value(0)).current;
   const previousCompletedRef = useRef(tournament?.status === "completed");
 
@@ -300,100 +285,17 @@ export const TournamentDetailScreen = () => {
     [tournament]
   );
 
-  const standings = useMemo(() => {
-    if (!tournament || tournament.tournament_type !== "league") return [];
-
-    return computeLeagueStandings(tournament.participants, tournament.fixtures);
-  }, [tournament]);
-
-  /**
-   * Leagues are not played in rounds, they are played between people. Group every fixture by
-   * the pair who contest it, so a player's whole head-to-head record sits in one row.
-   */
-  const leaguePairings = useMemo(() => {
-    if (!tournament || tournament.tournament_type !== "league") {
-      return [] as Array<{ key: string; players: [string, string]; fixtures: TournamentFixture[] }>;
-    }
-
-    const isPlaceholder = (name: string) => /^BYE\b/i.test(name) || name === "TBD";
-    const groups = new Map<string, { key: string; players: [string, string]; fixtures: TournamentFixture[] }>();
-
-    [...tournament.fixtures]
-      .sort((a, b) => a.round_number - b.round_number || a.fixture_index - b.fixture_index)
-      .forEach((fixture) => {
-        if (isPlaceholder(fixture.participant_a) || isPlaceholder(fixture.participant_b)) return;
-
-        const players = [fixture.participant_a, fixture.participant_b].sort((a, b) => a.localeCompare(b)) as [
-          string,
-          string,
-        ];
-        const key = players.join(" v ");
-        const existing = groups.get(key);
-        if (existing) existing.fixtures.push(fixture);
-        else groups.set(key, { key, players, fixtures: [fixture] });
-      });
-
-    return Array.from(groups.values());
-  }, [tournament]);
-
-  /** Whose fixtures we are looking at, or null when it is everyone's. */
-  const leaguePerspective = selectedLeaguePlayer === "All" ? null : selectedLeaguePlayer;
-
-  /**
-   * One row per pairing: the head-to-head record over every meeting, plus the meetings the
-   * current filter leaves visible. The record ignores the filter, because a record is a record.
-   */
-  const visiblePairings = useMemo(
-    () =>
-      leaguePairings
-        .filter((pairing) => !leaguePerspective || pairing.players.includes(leaguePerspective))
-        .map((pairing) => {
-          const left = leaguePerspective ?? pairing.players[0];
-          const right = pairing.players[0] === left ? pairing.players[1] : pairing.players[0];
-
-          const numbered = pairing.fixtures.map((fixture, index) => ({ fixture, meeting: index + 1 }));
-          const visible = numbered.filter(({ fixture }) =>
-            leagueStatusFilter === "all"
-              ? true
-              : leagueStatusFilter === "played"
-                ? fixture.status === "completed"
-                : fixture.status !== "completed"
-          );
-
-          let played = 0;
-          let leftWins = 0;
-          let rightWins = 0;
-          pairing.fixtures.forEach((fixture) => {
-            if (fixture.status !== "completed") return;
-            played += 1;
-            if (fixture.winner === left) leftWins += 1;
-            else if (fixture.winner === right) rightWins += 1;
-          });
-
-          return { key: pairing.key, left, right, total: pairing.fixtures.length, played, leftWins, rightWins, visible };
-        })
-        .filter((row) => row.visible.length > 0)
-        .sort((a, b) => (leaguePerspective ? a.right.localeCompare(b.right) : a.key.localeCompare(b.key))),
-    [leaguePairings, leaguePerspective, leagueStatusFilter]
-  );
-
   const completion = useMemo(() => {
     if (!tournament) return { completed: false, champion: null as string | null, done: 0, total: 0 };
 
     const done = tournament.fixtures.filter((fixture) => fixture.status === "completed").length;
     const total = tournament.fixtures.length;
 
-    if (tournament.tournament_type === "knockout") {
-      const finalRound = Math.max(...tournament.fixtures.map((fixture) => fixture.round_number), 1);
-      const finalFixture = tournament.fixtures.find((fixture) => fixture.round_number === finalRound);
-      const champion = finalFixture?.status === "completed" ? finalFixture.winner ?? null : null;
-      return { completed: !!champion, champion, done, total };
-    }
-
-    const completed = total > 0 && done === total;
-    const champion = completed && standings.length ? standings[0].name : null;
-    return { completed, champion, done, total };
-  }, [standings, tournament]);
+    const finalRound = Math.max(...tournament.fixtures.map((fixture) => fixture.round_number), 1);
+    const finalFixture = tournament.fixtures.find((fixture) => fixture.round_number === finalRound);
+    const champion = finalFixture?.status === "completed" ? finalFixture.winner ?? null : null;
+    return { completed: !!champion, champion, done, total };
+  }, [tournament]);
 
   const progressRatio = completion.total > 0 ? completion.done / completion.total : 0;
 
@@ -401,24 +303,16 @@ export const TournamentDetailScreen = () => {
     if (!tournament) return "";
     if (completion.completed) return "Complete";
 
-    if (tournament.tournament_type === "knockout") {
-      const nextRound = rounds.find((round) => round.fixtures.some((fixture) => fixture.status !== "completed"));
-      if (!nextRound) return "Round 1";
+    const nextRound = rounds.find((round) => round.fixtures.some((fixture) => fixture.status !== "completed"));
+    if (!nextRound) return "Round 1";
 
-      // Short forms, because the hero gives this one line and "Quarter-finals" was clipped.
-      const remaining = rounds.length - rounds.indexOf(nextRound);
-      if (remaining === 1) return "Final";
-      if (remaining === 2) return "Semis";
-      if (remaining === 3) return "Quarters";
-      return `Round ${nextRound.round}`;
-    }
-
-    // A league has no stage to be at, so it reports how often everyone plays each other.
-    const meetings = leaguePairings.length
-      ? Math.round(leaguePairings.reduce((sum, pairing) => sum + pairing.fixtures.length, 0) / leaguePairings.length)
-      : 1;
-    return String(Math.max(1, meetings));
-  }, [completion.completed, leaguePairings, rounds, tournament]);
+    // Short forms, because the hero gives this one line and "Quarter-finals" was clipped.
+    const remaining = rounds.length - rounds.indexOf(nextRound);
+    if (remaining === 1) return "Final";
+    if (remaining === 2) return "Semis";
+    if (remaining === 3) return "Quarters";
+    return `Round ${nextRound.round}`;
+  }, [completion.completed, rounds, tournament]);
 
   const heroDisplayName = useMemo(() => {
     const trimmed = tournament?.name?.trim() ?? "";
@@ -427,6 +321,10 @@ export const TournamentDetailScreen = () => {
     if (emojiOnly) return `${trimmed} Tournament`;
     return trimmed;
   }, [tournament?.name]);
+
+  useEffect(() => {
+    if (tournament?.tournament_type === "league") navigation.dispatch(StackActions.replace("LeagueDetail", { tournamentId }));
+  }, [navigation, tournament?.tournament_type, tournamentId]);
 
   useEffect(() => {
     Animated.timing(heroProgressAnim, {
@@ -454,6 +352,8 @@ export const TournamentDetailScreen = () => {
       </View>
     );
   }
+  // Leagues have their own page; this one draws knockouts.
+  if (tournament.tournament_type === "league") return null;
 
   const handleFreshStart = () => {
     if (tournament.tournament_type === "knockout") {
@@ -700,227 +600,6 @@ export const TournamentDetailScreen = () => {
         </View>
       ) : null}
 
-      {tournament.tournament_type === "league" ? (
-        <>
-          <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}> 
-            <View style={styles.leagueTabRow}>
-              <Pressable
-                style={[
-                  styles.leagueTab,
-                  { borderColor: leagueTab === "fixtures" ? colors.primary : colors.border, backgroundColor: leagueTab === "fixtures" ? colors.surfaceMuted : colors.surface },
-                ]}
-                onPress={() => setLeagueTab("fixtures")}
-              >
-                <Text style={[styles.leagueTabText, { color: leagueTab === "fixtures" ? colors.primary : colors.textMuted }]}>Fixtures</Text>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.leagueTab,
-                  { borderColor: leagueTab === "table" ? colors.primary : colors.border, backgroundColor: leagueTab === "table" ? colors.surfaceMuted : colors.surface },
-                ]}
-                onPress={() => setLeagueTab("table")}
-              >
-                <Text style={[styles.leagueTabText, { color: leagueTab === "table" ? colors.primary : colors.textMuted }]}>Table</Text>
-              </Pressable>
-            </View>
-
-            {leagueTab === "table" ? (
-              <>
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>League Table</Text>
-                <View style={styles.tableHeader}>
-                  <Text style={[styles.tableHeaderName, { color: colors.textMuted }]}>Player</Text>
-                  <Text style={[styles.tableHeaderCell, { color: colors.textMuted }]}>P</Text>
-                  <Text style={[styles.tableHeaderCell, { color: colors.textMuted }]}>W</Text>
-                  <Text style={[styles.tableHeaderCell, { color: colors.textMuted }]}>L</Text>
-                  <Text style={[styles.tableHeaderCellWide, { color: colors.textMuted }]}>FF</Text>
-                  <Text style={[styles.tableHeaderCellWide, { color: colors.textMuted }]}>FA</Text>
-                  <Text style={[styles.tableHeaderCell, { color: colors.textMuted }]}>Pts</Text>
-                </View>
-                {standings.map((row, index) => (
-                  <View key={row.name} style={[styles.tableRow, { backgroundColor: index % 2 === 0 ? colors.surfaceMuted : "transparent", borderRadius: 8 }]}> 
-                    <Text style={[styles.tableName, { color: colors.text }]} numberOfLines={1}>
-                      {index + 1}. {row.name}
-                    </Text>
-                    <Text style={[styles.tableCell, { color: colors.text }]}>{row.p}</Text>
-                    <Text style={[styles.tableCell, { color: colors.text }]}>{row.w}</Text>
-                    <Text style={[styles.tableCell, { color: colors.text }]}>{row.l}</Text>
-                    <Text style={[styles.tableCellWide, { color: colors.text }]}>{row.f}</Text>
-                    <Text style={[styles.tableCellWide, { color: colors.text }]}>{row.a}</Text>
-                    <Text style={[styles.tablePts, { color: index < 2 ? colors.primary : colors.text }]}>{row.pts}</Text>
-                  </View>
-                ))}
-              </>
-            ) : (
-              <>
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                  {leaguePerspective ? `${leaguePerspective}'s opponents` : "Every pairing"}
-                </Text>
-            <View style={styles.filterBar}>
-              {(["all", "to play", "played"] as const).map((option) => {
-                const selected = leagueStatusFilter === option;
-                return (
-                  <Pressable
-                    key={option}
-                    onPress={() => setLeagueStatusFilter(option)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor: selected ? colors.primary : colors.surfaceMuted,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.filterChipText, { color: selected ? colors.onPrimary : colors.text }]}>
-                      {option === "all" ? "All" : option === "to play" ? "To play" : "Played"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={styles.dropdownWrap}>
-              <Pressable
-                onPress={() => setIsFilterOpen((prev) => !prev)}
-                accessibilityRole="button"
-                accessibilityLabel={selectedLeaguePlayer === "All" ? "Filter by player" : `Showing ${selectedLeaguePlayer}`}
-                style={[styles.dropdownTrigger, { borderColor: colors.border, backgroundColor: colors.surfaceMuted }]}
-              >
-                <Text style={[styles.dropdownLabel, { color: colors.text }]}>
-                  {selectedLeaguePlayer === "All" ? "Everyone" : selectedLeaguePlayer}
-                </Text>
-                <MaterialCommunityIcons
-                  name={isFilterOpen ? "chevron-up" : "chevron-down"}
-                  size={18}
-                  color={colors.primary}
-                />
-              </Pressable>
-              {isFilterOpen ? (
-                <View style={[styles.dropdownMenu, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                  {["All", ...tournament.participants.filter((name) => !/^BYE\b/i.test(name))].map((name) => (
-                    <Pressable
-                      key={name}
-                      onPress={() => {
-                        setSelectedLeaguePlayer(name);
-                        setIsFilterOpen(false);
-                      }}
-                      accessibilityRole="button"
-                      style={styles.dropdownItem}
-                    >
-                      <Text
-                        style={[
-                          styles.dropdownItemText,
-                          { color: selectedLeaguePlayer === name ? colors.primary : colors.text },
-                        ]}
-                      >
-                        {name === "All" ? "Everyone" : name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-
-            {visiblePairings.length === 0 ? (
-              <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                {leaguePairings.length === 0
-                  ? "No fixtures yet."
-                  : leagueStatusFilter === "played"
-                    ? "No results yet. Save a scoreline and it will show up here."
-                    : "Every match has been played."}
-              </Text>
-            ) : (
-              visiblePairings.map((row) => {
-                const isOpen = expandedPairings[row.key] ?? false;
-                const title = leaguePerspective ? row.right : `${row.left} v ${row.right}`;
-
-                return (
-                  <View
-                    key={row.key}
-                    style={[styles.pairingCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                  >
-                    <Pressable
-                      onPress={() => {
-                        triggerHaptic("light");
-                        setExpandedPairings((prev) => ({ ...prev, [row.key]: !isOpen }));
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: isOpen }}
-                      accessibilityLabel={`${title}, ${row.played} of ${row.total} played`}
-                      style={styles.pairingHeader}
-                    >
-                      <View
-                        style={[styles.pairingBadge, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
-                      >
-                        {leaguePerspective ? (
-                          <Text style={[styles.pairingInitials, { color: colors.textMuted }]}>{initialsOf(row.right)}</Text>
-                        ) : (
-                          <MaterialCommunityIcons name="account-multiple-outline" size={18} color={colors.textMuted} />
-                        )}
-                      </View>
-
-                      <View style={styles.pairingNames}>
-                        <Text style={[styles.pairingTitle, { color: colors.text }]} numberOfLines={1}>
-                          {title}
-                        </Text>
-                        <Text style={[styles.pairingMeta, { color: colors.textMuted }]}>
-                          {row.played === row.total
-                            ? row.total === 1
-                              ? "Played"
-                              : `All ${row.total} played`
-                            : `${row.played} of ${row.total} played`}
-                        </Text>
-                      </View>
-
-                      {row.played ? (
-                        <View style={[styles.pairingScore, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
-                          <Text
-                            style={[
-                              styles.pairingScoreText,
-                              { color: row.leftWins > row.rightWins ? colors.primary : colors.text },
-                            ]}
-                          >
-                            {row.leftWins}-{row.rightWins}
-                          </Text>
-                        </View>
-                      ) : (
-                        <Text style={[styles.pairingPending, { color: colors.textMuted }]}>To play</Text>
-                      )}
-
-                      <MaterialCommunityIcons
-                        name={isOpen ? "chevron-up" : "chevron-down"}
-                        size={20}
-                        color={colors.textMuted}
-                      />
-                    </Pressable>
-
-                    {isOpen ? (
-                      <View style={styles.pairingBody}>
-                        {row.visible.map(({ fixture, meeting }, index) => (
-                          <FixtureRow
-                            key={fixture.id}
-                            fixture={fixture}
-                            caption={row.total > 1 ? `MEETING ${meeting} OF ${row.total}` : undefined}
-                            delay={30 * (index + 1)}
-                            colors={colors}
-                            collapsible
-                            initialExpanded={false}
-                            onSave={saveFixtureResult}
-                          />
-                        ))}
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })
-            )}
-              </>
-            )}
-          </View>
-        </>
-      ) : null}
-
       {tournament.tournament_type === "knockout"
         ? rounds.map((round, roundIndex) => (
           <View key={`round-${round.round}`} style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}> 
@@ -1082,71 +761,10 @@ export const TournamentDetailScreen = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  confettiLayer: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 20,
-  },
-  confettiPiece: {
-    position: "absolute",
-    top: 0,
-    fontSize: 18,
-  },
   content: { padding: 16, paddingBottom: 24 },
   hero: { borderRadius: 16, padding: 14, marginBottom: 12 },
-  heroAmbientGlow: {
-    position: "absolute",
-    right: -40,
-    top: -30,
-    width: 180,
-    height: 180,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)",
-  },
-  heroTopActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 10,
-  },
-  heroNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    gap: 10,
-    paddingRight: 8,
-  },
-  heroIdentityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    gap: 10,
-    paddingRight: 8,
-  },
-  heroLeadIcon: {
-    fontSize: 26,
-  },
   heroTitleWrap: {
     flex: 1,
-  },
-  heroStageText: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  heroBadge: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  heroBadgeText: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.6,
-  },
-  heroActionsRow: {
-    flexDirection: "row",
-    gap: 8,
   },
   iconAction: {
     borderRadius: 999,
@@ -1156,7 +774,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  iconActionText: { fontSize: 12, fontWeight: "700" },
   heroTitle: { fontSize: 24, fontWeight: "800" },
   heroTopRow: {
     flexDirection: "row",
@@ -1275,36 +892,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
-  heroMeta: { marginTop: 6, fontSize: 13, fontWeight: "600" },
-  heroChipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 8,
-  },
-  heroChip: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  heroChipText: {
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  heroStatusRow: {
-    marginTop: 4,
-    marginBottom: 8,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  heroProgressLabel: {
-    fontSize: 12,
-    fontWeight: "800",
-    marginBottom: 6,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
   heroProgressRow: {
     marginTop: 8,
     flexDirection: "row",
@@ -1321,13 +908,6 @@ const styles = StyleSheet.create({
     height: "100%",
     borderRadius: 999,
   },
-  heroProgressMetaRow: {
-    marginTop: 6,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  championText: { marginTop: 8, fontSize: 16, fontWeight: "800" },
   section: {
     borderWidth: 1,
     borderRadius: 14,
@@ -1386,29 +966,12 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
-  fixturePlayersRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  playerCell: {
-    flex: 1,
-    alignItems: "center",
-  },
   fixtureCard: {
     borderWidth: 1,
     borderRadius: 12,
     padding: 10,
     marginBottom: 8,
   },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  fixtureName: { flex: 1, fontSize: 13, fontWeight: "700", textAlign: "center" },
-  playerSubMeta: {
-    marginTop: 2,
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  vsText: { fontSize: 12, fontWeight: "700" },
   expandRow: {
     marginTop: 8,
     flexDirection: "row",
@@ -1436,18 +999,6 @@ const styles = StyleSheet.create({
   hyphen: { fontWeight: "700" },
   saveChip: { marginTop: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, alignSelf: "flex-start" },
   saveChipText: { fontSize: 12, fontWeight: "700" },
-  liveChip: {
-    marginTop: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    alignSelf: "flex-start",
-  },
-  liveChipText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
   matchScoreText: { marginTop: 8, fontSize: 12, fontWeight: "700" },
   winnerText: { marginTop: 8, fontSize: 12, fontWeight: "700" },
   bracketRow: { flexDirection: "row", gap: 12, paddingBottom: 4 },
@@ -1469,108 +1020,7 @@ const styles = StyleSheet.create({
   },
   bracketSeatName: { fontSize: 13, flexShrink: 1 },
   bracketSeatScore: { fontSize: 13, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  bracketWalkover: { fontSize: 11, marginTop: 2 },
   bracketEmpty: { fontSize: 12, fontStyle: "italic" },
-  leagueTabRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 10,
-  },
-  leagueTab: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingVertical: 8,
-    alignItems: "center",
-  },
-  leagueTabText: {
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  tableHeader: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
-  tableHeaderName: { flex: 1.6, fontSize: 11, fontWeight: "700" },
-  tableHeaderCell: { width: 26, textAlign: "center", fontSize: 11, fontWeight: "700" },
-  tableHeaderCellWide: { width: 34, textAlign: "center", fontSize: 11, fontWeight: "700" },
-  tableRow: { marginTop: 6, flexDirection: "row", alignItems: "center" },
-  tableName: { flex: 1.6, fontSize: 12, fontWeight: "700", paddingRight: 6 },
-  tableCell: { width: 26, textAlign: "center", fontSize: 12, fontWeight: "700" },
-  tableCellWide: { width: 34, textAlign: "center", fontSize: 12, fontWeight: "700" },
-  tablePts: { width: 32, textAlign: "center", fontSize: 12, fontWeight: "800" },
-  filterBar: {
-    flexDirection: "row",
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  filterChip: {
-    minHeight: 36,
-    justifyContent: "center",
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  pairingCard: {
-    borderWidth: 1,
-    borderRadius: RADIUS.lg,
-    marginBottom: SPACING.sm,
-    overflow: "hidden",
-  },
-  pairingHeader: {
-    minHeight: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-  },
-  pairingBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pairingInitials: {
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  pairingNames: {
-    flex: 1,
-  },
-  pairingTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  pairingMeta: {
-    fontSize: 12,
-    fontWeight: "600",
-    marginTop: 2,
-  },
-  pairingScore: {
-    minWidth: 52,
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: RADIUS.pill,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-  },
-  pairingScoreText: {
-    fontSize: 13,
-    fontWeight: "800",
-    fontVariant: ["tabular-nums"],
-  },
-  pairingPending: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  pairingBody: {
-    paddingHorizontal: SPACING.sm,
-    paddingBottom: SPACING.sm,
-  },
   fixtureCollapseHeader: {
     borderWidth: 1,
     borderRadius: 10,
@@ -1584,31 +1034,6 @@ const styles = StyleSheet.create({
   matchdayCaret: {
     fontSize: 12,
     fontWeight: "800",
-  },
-  dropdownWrap: { marginBottom: 10 },
-  dropdownTrigger: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  dropdownLabel: { fontSize: 12, fontWeight: "700" },
-  dropdownCaret: { fontSize: 12, fontWeight: "700" },
-  dropdownMenu: {
-    marginTop: 6,
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  dropdownItem: {
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-  },
-  dropdownItemText: {
-    fontSize: 12,
-    fontWeight: "700",
   },
   syncBannerWrap: {
     marginTop: SPACING.md,

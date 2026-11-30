@@ -100,7 +100,7 @@ export const BreaksPanel = () => {
             v {made.opponent}
           </Text>
           <Text style={[styles.note, { color: colors.boardMuted }]}>
-            Frame {made.frameNumber}, {shortDate(made.date)}
+            {made.manual ? "Entered with the result" : `Frame ${made.frameNumber}`}, {shortDate(made.date)}
           </Text>
         </View>
       ))}

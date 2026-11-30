@@ -82,6 +82,37 @@ describe("breaks from live scoring", () => {
   });
 });
 
+describe("a high break entered with a result", () => {
+  const typed = {
+    ...match("m3", "Kyren", "2026-09-20"),
+    recording_mode: "manual" as const,
+    highest_break: 64,
+  };
+  const live = match("m1", "Ronnie", "2026-09-01");
+  const frames = {
+    m1: [frame("m1", 1, [["user", 40]])],
+    // Frame scores typed in with the result: no breaks, and not part of the live sample.
+    m3: [frame("m3", 1, [], { highest_break_user: 0 })],
+  };
+
+  it("counts as a break, but not towards the average or the live frames", () => {
+    const stats = breakStats([live, typed], frames);
+    expect(stats.highest).toMatchObject({ points: 64, opponent: "Kyren", manual: true });
+    expect(stats.milestones[50]).toBe(1);
+    expect(stats.average).toBe(40);
+    expect(stats.framesTracked).toBe(1);
+  });
+
+  it("is the scorer's own, so a friend's linked match does not bring it", () => {
+    const stats = breakStats([{ ...typed, linked_by: "friend" }], {});
+    expect(stats.highest).toBeNull();
+  });
+
+  it("is only ever the player's", () => {
+    expect(breakStats([typed], {}, "opponent").highest).toBeNull();
+  });
+});
+
 describe("a match's result card", () => {
   it("lists the frames in order, leaves out abandoned ones, and finds each player's high break", () => {
     const card = matchCard([

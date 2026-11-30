@@ -80,13 +80,11 @@ const GUIDE = "#E3C15A";
 /** A finger moving less than this is a tap, not a drag. */
 const TAP_SLOP = 6;
 /**
- * While a ball is being dragged, its preview is drawn this many screen px above the finger - not
- * directly under it - so a thumb does not sit right on top of the exact spot it is about to land
- * on. The true drop point still gets a small ring, joined to the lifted ball by a stem, so what
- * is covered by the finger is only that ring, not the ball itself or the gap it is landing in.
+ * While a ball is being dragged it rides this many screen px above the finger, joined to it by a
+ * stem, so the thumb never covers it. It lands where it is drawn - the top of the stem - not under
+ * the thumb: what the player sees is where the ball goes.
  */
 const DRAG_LIFT_PX = 56;
-const ANCHOR_D = 10;
 
 type View2 = { zoom: number; panX: number; panY: number };
 const FULL_VIEW: View2 = { zoom: 1, panX: 0, panY: 0 };
@@ -437,7 +435,7 @@ export const TableDiagram = ({
             const point = current.snapTo(
               {
                 x: (state.start.x + gesture.dx - current.fit.left) / current.fit.scale,
-                y: (state.start.y + gesture.dy - current.fit.top) / current.fit.scale,
+                y: (state.start.y + gesture.dy - DRAG_LIFT_PX - current.fit.top) / current.fit.scale,
               },
               current.balls.filter((ball) => ball.id !== state.id)
             );
@@ -476,7 +474,7 @@ export const TableDiagram = ({
               current.snapTo(
                 {
                   x: (state.start.x + gesture.dx - current.fit.left) / current.fit.scale,
-                  y: (state.start.y + gesture.dy - current.fit.top) / current.fit.scale,
+                  y: (state.start.y + gesture.dy - DRAG_LIFT_PX - current.fit.top) / current.fit.scale,
                 },
                 current.balls.filter((ball) => ball.id !== state.id)
               )
@@ -744,27 +742,25 @@ export const TableDiagram = ({
           {shownBalls.map((ball) => {
             const isDragged = dragging?.id === ball.id;
             const at = isDragged ? dragging.point : ball;
-            const p = toPx(at);
-            const renderP = isDragged ? { x: p.x, y: p.y - DRAG_LIFT_PX } : p;
+            // A dragged ball's point is already where it will land, above the finger.
+            const renderP = toPx(at);
             const look = BALL_LOOK[ball.colour];
             const selected = ball.id === selectedId;
             return (
               <React.Fragment key={ball.id}>
                 {isDragged ? (
-                  <>
-                    <View
-                      pointerEvents="none"
-                      style={[
-                        styles.abs,
-                        styles.dragStem,
-                        { left: p.x - 0.75, top: renderP.y + fit.d / 2, height: Math.max(0, DRAG_LIFT_PX - fit.d / 2) },
-                      ]}
-                    />
-                    <View
-                      pointerEvents="none"
-                      style={[styles.abs, styles.dragAnchor, { left: p.x - ANCHOR_D / 2, top: p.y - ANCHOR_D / 2 }]}
-                    />
-                  </>
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.abs,
+                      styles.dragStem,
+                      {
+                        left: renderP.x - 0.75,
+                        top: renderP.y + fit.d / 2,
+                        height: Math.max(0, DRAG_LIFT_PX - fit.d / 2),
+                      },
+                    ]}
+                  />
                 ) : null}
                 <View
                   style={[
@@ -854,13 +850,6 @@ const styles = StyleSheet.create({
   shine: { position: "absolute", top: "14%", left: "20%", backgroundColor: "rgba(255,255,255,0.6)" },
   selected: { borderWidth: 2, borderColor: "#FFFFFF" },
   dragStem: { width: 1.5, backgroundColor: "rgba(255,255,255,0.75)" },
-  dragAnchor: {
-    width: ANCHOR_D,
-    height: ANCHOR_D,
-    borderRadius: ANCHOR_D / 2,
-    borderWidth: 1.5,
-    borderColor: "rgba(255,255,255,0.85)",
-  },
   ghost: { backgroundColor: "rgba(208,20,47,0.55)", borderWidth: 1.5, borderColor: "#FFFFFF" },
   zoomBar: { position: "absolute", right: 8, bottom: 8, gap: 8 },
   zoomButton: {

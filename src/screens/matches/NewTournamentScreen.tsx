@@ -187,7 +187,8 @@ export const NewTournamentScreen = () => {
     prefill?.entryMode === "doubles" ? prefill.participants : []
   );
   const [selectedDoublesPlayers, setSelectedDoublesPlayers] = useState<string[]>([]);
-  const [tournamentType, setTournamentType] = useState<TournamentType>(prefill?.tournamentType ?? "knockout");
+  // Leagues have their own setup now (NewLeagueScreen); this screen makes knockouts.
+  const [tournamentType] = useState<TournamentType>("knockout");
   const [entryMode, setEntryMode] = useState<TournamentEntryMode>(prefill?.entryMode ?? "singles");
   const [pairingMode, setPairingMode] = useState<TournamentPairingMode>(prefill?.pairingMode ?? "random");
   const [bestOfFrames, setBestOfFrames] = useState(prefill?.bestOfFrames ?? 5);
@@ -761,40 +762,18 @@ export const NewTournamentScreen = () => {
   const renderFormatStep = () => (
     <>
       <Section title="Competition">
-        <View style={styles.cardsRow}>
-          {(
-            [
-              { value: "knockout", icon: "trophy-outline", title: "Knockout", meta: "Single elimination bracket" },
-              { value: "league", icon: "format-list-numbered", title: "League", meta: "Round robin standings" },
-            ] as const
-          ).map((option) => {
-            const selected = tournamentType === option.value;
-            return (
-              <Pressable
-                key={option.value}
-                onPress={() => setTournamentType(option.value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${option.title}. ${option.meta}`}
-                style={[
-                  styles.selectCard,
-                  {
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.surface : colors.surfaceMuted,
-                  },
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name={option.icon}
-                  size={22}
-                  color={selected ? colors.primary : colors.textMuted}
-                />
-                <Text style={[styles.selectTitle, { color: colors.text }]}>{option.title}</Text>
-                <Text style={[styles.selectMeta, { color: colors.textMuted }]}>{option.meta}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Pressable
+          onPress={() => navigation.navigate("NewLeague")}
+          accessibilityRole="button"
+          accessibilityLabel="Running a league? Set up a league instead"
+          style={[styles.selectCard, { borderColor: colors.border, backgroundColor: colors.surfaceMuted }]}
+        >
+          <MaterialCommunityIcons name="table-large" size={22} color={colors.primary} />
+          <Text style={[styles.selectTitle, { color: colors.text }]}>Running a league?</Text>
+          <Text style={[styles.selectMeta, { color: colors.textMuted }]}>
+            Leagues have their own setup, with match weeks, a table and breaks. Set up a league instead.
+          </Text>
+        </Pressable>
 
         <View style={styles.field}>
           <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>Singles or doubles</Text>

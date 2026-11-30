@@ -164,12 +164,35 @@ export const SharedRoutineScreen = () => {
         <Text style={[styles.description, { color: colors.text }]}>{routine.description}</Text>
       ) : null}
 
+      {/* Save gets a row of its own: squeezed between three buttons it had about 140pt for its text. */}
+      <Pressable
+        onPress={save}
+        disabled={busy}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.save,
+          { backgroundColor: colors.primary, opacity: busy ? 0.6 : pressed ? 0.85 : 1 },
+        ]}
+      >
+        <MaterialCommunityIcons
+          name={mineCopy ? "play-circle-outline" : "bookmark-plus-outline"}
+          size={20}
+          color={colors.onPrimary}
+        />
+        <Text style={[styles.saveText, { color: colors.onPrimary }]} numberOfLines={1}>
+          {mineCopy ? "Practise it" : "Save to my routines"}
+        </Text>
+        {!mineCopy && routine.saves > 0 ? (
+          <Text style={[styles.saveCount, { color: colors.onPrimary }]}>· {routine.saves}</Text>
+        ) : null}
+      </Pressable>
+
       <View style={styles.actions}>
         <Pressable
           onPress={toggleLike}
           accessibilityRole="button"
           accessibilityState={{ selected: liked }}
-          accessibilityLabel={liked ? "Unlike" : "Like"}
+          accessibilityLabel={liked ? `Unlike, ${routine.likes} likes` : `Like, ${routine.likes} likes`}
           style={({ pressed }) => [
             styles.action,
             {
@@ -184,36 +207,23 @@ export const SharedRoutineScreen = () => {
             size={20}
             color={liked ? colors.danger : colors.text}
           />
-          <Text style={[styles.actionText, { color: colors.text }]}>{routine.likes}</Text>
-        </Pressable>
-        <Pressable
-          onPress={save}
-          disabled={busy}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.save,
-            { backgroundColor: colors.primary, opacity: busy ? 0.6 : pressed ? 0.85 : 1 },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name={mineCopy ? "play-circle-outline" : "bookmark-plus-outline"}
-            size={20}
-            color={colors.onPrimary}
-          />
-          <Text style={[styles.saveText, { color: colors.onPrimary }]}>
-            {mineCopy ? "Practise it" : `Save to my routines · ${routine.saves}`}
+          <Text style={[styles.actionText, { color: colors.text }]} numberOfLines={1}>
+            {routine.likes > 0 ? routine.likes : "Like"}
           </Text>
         </Pressable>
         <Pressable
           onPress={() => setSharing(true)}
           accessibilityRole="button"
-          accessibilityLabel="Share"
+          accessibilityLabel="Share with a link or QR code"
           style={({ pressed }) => [
             styles.action,
             { borderColor: colors.border, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 },
           ]}
         >
           <MaterialCommunityIcons name="qrcode" size={20} color={colors.text} />
+          <Text style={[styles.actionText, { color: colors.text }]} numberOfLines={1}>
+            Share
+          </Text>
         </Pressable>
         <Pressable
           onPress={() =>
@@ -232,6 +242,9 @@ export const SharedRoutineScreen = () => {
           ]}
         >
           <MaterialCommunityIcons name="send-outline" size={20} color={colors.text} />
+          <Text style={[styles.actionText, { color: colors.text }]} numberOfLines={1}>
+            Send
+          </Text>
         </Pressable>
       </View>
 
@@ -283,28 +296,29 @@ const styles = StyleSheet.create({
   description: { fontSize: 15, lineHeight: 22 },
   actions: { flexDirection: "row", gap: SPACING.sm },
   action: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
     minHeight: HIT_TARGET + 6,
-    minWidth: HIT_TARGET + 12,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.sm,
     borderWidth: 1,
     borderRadius: RADIUS.md,
   },
   actionText: { fontSize: 15, fontWeight: "800" },
   save: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
     minHeight: HIT_TARGET + 6,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.md,
   },
-  saveText: { fontSize: 14, fontWeight: "800" },
+  saveText: { flexShrink: 1, fontSize: 16, fontWeight: "800" },
+  saveCount: { fontSize: 14, fontWeight: "800", opacity: 0.8 },
   report: {
     flexDirection: "row",
     alignItems: "center",

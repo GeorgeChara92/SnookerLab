@@ -10,6 +10,8 @@ import { LinkRequests } from "../../components/matches/LinkRequests";
 import { TierPaywallModal } from "../../components/subscription";
 import { useMatchesStore, useTournamentsStore } from "../../store";
 import type { MatchesStackParamList, Tournament } from "../../types";
+import { computeLeagueStandings } from "../../features/tournaments/leagueStandings";
+import { leagueTitle } from "../../features/tournaments/league";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { FONTS, HIT_TARGET, RADIUS, SPACING } from "../../constants";
@@ -46,7 +48,7 @@ const tournamentChampion = (tournament: Tournament): string | null => {
     const finalRound = Math.max(...tournament.fixtures.map((fixture) => fixture.round_number), 1);
     return tournament.fixtures.find((fixture) => fixture.round_number === finalRound)?.winner ?? null;
   }
-  return null;
+  return computeLeagueStandings(tournament.participants, tournament.fixtures, tournament.scoring)[0]?.name ?? null;
 };
 
 export const MatchesListScreen = () => {
@@ -144,6 +146,9 @@ export const MatchesListScreen = () => {
     subscription.canCreateTournament
       ? navigation.navigate("NewTournament")
       : setPaywallFeature("Monthly Tournament Limit");
+  // Leagues share the tournament allowance on each plan.
+  const startLeague = () =>
+    subscription.canCreateTournament ? navigation.navigate("NewLeague") : setPaywallFeature("Monthly Tournament Limit");
 
   // Only worth saying when there is a limit to run into.
   const limitNote = [
@@ -206,27 +211,42 @@ export const MatchesListScreen = () => {
           </Text>
         </Pressable>
 
-        <Pressable
-          onPress={startTournament}
-          accessibilityRole="button"
-          accessibilityLabel={
-            subscription.canCreateTournament ? "Set up a tournament" : "New tournament, locked on your plan"
-          }
-          style={({ pressed }) => [
-            styles.secondaryAction,
-            {
-              backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name={subscription.canCreateTournament ? "trophy-outline" : "lock-outline"}
-            size={20}
-            color={colors.text}
-          />
-          <Text style={[styles.secondaryActionText, { color: colors.text }]}>Tournament</Text>
-        </Pressable>
+      </View>
+      <View style={styles.actions}>
+        {(
+          [
+            { label: "New league", icon: "table-large", onPress: startLeague, a11y: "Set up a league" },
+            { label: "New tournament", icon: "tournament", onPress: startTournament, a11y: "Set up a knockout tournament" },
+          ] as const
+        ).map((action) => (
+          <Pressable
+            key={action.label}
+            onPress={action.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={subscription.canCreateTournament ? action.a11y : `${action.label}, locked on your plan`}
+            style={({ pressed }) => [
+              styles.secondaryAction,
+              {
+                backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={subscription.canCreateTournament ? action.icon : "lock-outline"}
+              size={20}
+              color={colors.text}
+            />
+            <Text
+              style={[styles.secondaryActionText, { color: colors.text }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {action.label}
+            </Text>
+          </Pressable>
+        ))}
       </View>
 
       {limitNote.length ? (
@@ -347,7 +367,7 @@ export const MatchesListScreen = () => {
       {sortedTournaments.length ? (
         <>
           <SectionHeader
-            title="Tournaments"
+            title="Leagues and tournaments"
             actionLabel={
               sortedTournaments.length > PREVIEW.tournaments
                 ? expanded.tournaments
@@ -372,9 +392,9 @@ export const MatchesListScreen = () => {
               >
                 <Pressable
                   onPress={() =>
-                    navigation.navigate("TournamentDetail", {
-                      tournamentId: tournament.id,
-                    })
+                    tournament.tournament_type === "league"
+                      ? navigation.navigate("LeagueDetail", { tournamentId: tournament.id })
+                      : navigation.navigate("TournamentDetail", { tournamentId: tournament.id })
                   }
                   accessibilityRole="button"
                   accessibilityLabel={`${tournament.name}, ${tournament.tournament_type}, ${done} of ${total} played`}
@@ -406,7 +426,9 @@ export const MatchesListScreen = () => {
                   <View style={styles.tournamentBody}>
                     <View style={styles.tournamentTitleRow}>
                       <Text style={[styles.tournamentName, { color: colors.text }]} numberOfLines={1}>
-                        {tournament.name}
+                        {tournament.tournament_type === "league"
+                          ? leagueTitle(tournament.name, tournament.season)
+                          : tournament.name}
                       </Text>
                       <Text style={[styles.tournamentDate, { color: colors.textMuted }]}>
                         {relativeDate(tournament.created_at)}
@@ -544,7 +566,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
   },
   primaryAction: {
-    flex: 1.3,
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -562,8 +584,9 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: RADIUS.md,
     borderWidth: 1,
+    paddingHorizontal: SPACING.sm,
   },
-  secondaryActionText: { fontSize: 16, fontWeight: "700" },
+  secondaryActionText: { flexShrink: 1, fontSize: 16, fontWeight: "700" },
   limitNote: { fontSize: 12, fontWeight: "600", marginTop: SPACING.sm },
 
   emptyCard: {

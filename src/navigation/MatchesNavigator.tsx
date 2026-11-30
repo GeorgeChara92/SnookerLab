@@ -6,6 +6,8 @@ import { MatchDetailScreen } from "../screens/matches/MatchDetailScreen";
 import { NewMatchScreen } from "../screens/matches/NewMatchScreen";
 import { NewTournamentScreen } from "../screens/matches/NewTournamentScreen";
 import { TournamentDetailScreen } from "../screens/matches/TournamentDetailScreen";
+import { NewLeagueScreen } from "../screens/matches/NewLeagueScreen";
+import { LeagueDetailScreen } from "../screens/matches/LeagueDetailScreen";
 import { LiveFrameScoringScreen } from "../screens/matches/LiveFrameScoringScreen";
 import { MatchCompleteScreen } from "../screens/matches/MatchCompleteScreen";
 import { ScanSnookerScreen } from "../screens/matches/ScanSnookerScreen";
@@ -39,6 +41,8 @@ export const MatchesNavigator = () => {
       <Stack.Screen name="NewMatch" component={NewMatchScreen} options={{ title: "New Match" }} />
       <Stack.Screen name="NewTournament" component={NewTournamentScreen} options={{ title: "New Tournament" }} />
       <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} options={{ title: "Tournament" }} />
+      <Stack.Screen name="NewLeague" component={NewLeagueScreen} options={{ title: "New League" }} />
+      <Stack.Screen name="LeagueDetail" component={LeagueDetailScreen} options={{ title: "League" }} />
     </Stack.Navigator>
   );
 };

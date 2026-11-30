@@ -16,6 +16,17 @@ export type MadeBreak = {
   /** The match date, YYYY-MM-DD or ISO. */
   date: string;
   frameNumber: number;
+  /** Typed in with a result entered by hand, rather than scored ball by ball. */
+  manual?: boolean;
+};
+
+/** The highest break a player can make in a frame, free ball included. */
+export const MAX_BREAK = 155;
+
+/** A typed break: a whole number from 1 to the maximum, or nothing. */
+export const parseBreak = (text: string): number | undefined => {
+  const value = parseInt(text.replace(/[^0-9]/g, ""), 10);
+  return Number.isFinite(value) && value > 0 ? Math.min(MAX_BREAK, value) : undefined;
 };
 
 /** The milestones players count, lowest first. */
@@ -50,7 +61,8 @@ export const breakStats = (
 
   Object.entries(liveFramesByMatch).forEach(([matchId, frames]) => {
     const match = byId.get(matchId);
-    if (!match) return;
+    // Frame scores typed in with a result have no breaks in them, so they are not part of the sample.
+    if (!match || match.recording_mode === "manual") return;
     frames.forEach((frame) => {
       framesTracked += 1;
       (frame.breaks ?? []).forEach((made) => {
@@ -66,9 +78,25 @@ export const breakStats = (
     });
   });
 
+  // A result entered by hand can carry the player's high break in that match.
+  if (side === "user") {
+    matches.forEach((match) => {
+      if (match.linked_by || !(match.highest_break && match.highest_break > 0)) return;
+      breaks.push({
+        points: match.highest_break,
+        matchId: match.id,
+        opponent: match.opponent_name,
+        date: match.date,
+        frameNumber: 0,
+        manual: true,
+      });
+    });
+  }
+
   // Highest first; the earlier one first when two are level, as that is when it was set.
   breaks.sort((a, b) => b.points - a.points || a.date.localeCompare(b.date) || a.frameNumber - b.frameNumber);
-  const counted = breaks.filter((made) => made.points >= AVERAGE_FROM);
+  // Only a match's best break is typed in, so those would pull the average up; it is of live breaks.
+  const counted = breaks.filter((made) => made.points >= AVERAGE_FROM && !made.manual);
 
   return {
     breaks,
@@ -83,8 +111,11 @@ export const breakStats = (
 
 export type MatchCardFrame = { number: number; user: number; opponent: number; winner: "user" | "opponent" | null };
 
-/** One match's frames and high breaks, for its result card. */
-export const matchCard = (frames: LiveFrameRecord[]) => {
+/**
+ * One match's frames and high breaks, for its result card. `typedHigh` is the player's high break
+ * entered with a result typed in by hand (Match.highest_break).
+ */
+export const matchCard = (frames: LiveFrameRecord[], typedHigh?: number) => {
   const played = [...frames].filter((frame) => !frame.abandoned).sort((a, b) => a.frame_number - b.frame_number);
   const high = (side: LiveFrameSide) =>
     Math.max(
@@ -101,7 +132,7 @@ export const matchCard = (frames: LiveFrameRecord[]) => {
       opponent: frame.opponent_score,
       winner: frame.winner === "user" || frame.winner === "opponent" ? frame.winner : null,
     })),
-    highUser: high("user"),
+    highUser: Math.max(high("user"), typedHigh ?? 0),
     highOpponent: high("opponent"),
     fiftiesUser: played.reduce(
       (sum, frame) => sum + (frame.breaks ?? []).filter((made) => made.player === "user" && made.points >= 50).length,

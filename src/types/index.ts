@@ -14,6 +14,10 @@ export type TournamentType = "knockout" | "league";
 export type TournamentEntryMode = "singles" | "doubles";
 export type TournamentPairingMode = "random" | "manual";
 export type TournamentFixtureStatus = "pending" | "completed";
+/** How a league table awards points: 3 a win and 1 a draw, or a point for every frame won. */
+export type LeagueScoring = "match" | "frames";
+/** "best_of" stops once someone has won; "fixed" plays every frame, so a match can be drawn. */
+export type LeagueMatchLength = "best_of" | "fixed";
 export type LiveFrameSide = "user" | "opponent";
 export type LiveFrameWinner = "user" | "opponent" | "draw";
 export type LiveFrameFoulType = "in_off" | "foul_and_miss" | "push_shot" | "touching_ball" | "wrong_ball" | "other";
@@ -121,6 +125,8 @@ export interface Match {
   result: MatchResult;
   notes?: string;
   recording_mode?: MatchRecordingMode;
+  /** The player's own highest break, entered with a result typed in by hand. */
+  highest_break?: number;
   sync_status: SyncStatus;
   created_at: string;
   updated_at: string;
@@ -184,6 +190,9 @@ export interface TournamentFixture {
   score_b?: number;
   winner?: string;
   status: TournamentFixtureStatus;
+  /** League: each player's highest break in this fixture, when entered. */
+  high_break_a?: number;
+  high_break_b?: number;
 }
 
 export interface Tournament {
@@ -199,6 +208,15 @@ export interface Tournament {
   status: "active" | "completed";
   previous_champion?: string;
   notes?: string;
+  /** League only (a knockout reads the defaults). */
+  scoring?: LeagueScoring;
+  match_length?: LeagueMatchLength;
+  season?: string;
+  /** Match week 1's date (YYYY-MM-DD); each week after is days_between days on. */
+  start_date?: string;
+  days_between?: number;
+  /** Players who are app friends, by the name they are entered under. */
+  participant_ids?: Record<string, string>;
   created_at: string;
   updated_at: string;
 }
@@ -418,6 +436,23 @@ export type MatchesStackParamList = {
       }
     | undefined;
   TournamentDetail: { tournamentId: string };
+  /** A new league; `prefill` starts a new season of one already played. */
+  NewLeague:
+    | {
+        prefill?: {
+          name: string;
+          participants: string[];
+          participantIds?: Record<string, string>;
+          scoring: LeagueScoring;
+          matchLength: LeagueMatchLength;
+          frames: number;
+          meetings: number;
+          daysBetween?: number;
+          previousChampion?: string;
+        };
+      }
+    | undefined;
+  LeagueDetail: { tournamentId: string };
 };
 
 export type SessionsStackParamList = {

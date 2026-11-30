@@ -1101,6 +1101,7 @@ export type Database = {
           date: string
           format: string
           frames_played: number
+          highest_break: number | null
           id: string
           location: string | null
           match_type: string
@@ -1121,6 +1122,7 @@ export type Database = {
           date: string
           format: string
           frames_played: number
+          highest_break?: number | null
           id?: string
           location?: string | null
           match_type: string
@@ -1141,6 +1143,7 @@ export type Database = {
           date?: string
           format?: string
           frames_played?: number
+          highest_break?: number | null
           id?: string
           location?: string | null
           match_type?: string
@@ -2065,6 +2068,8 @@ export type Database = {
         Row: {
           best_of_frames: number
           fixture_index: number
+          high_break_a: number | null
+          high_break_b: number | null
           id: string
           participant_a: string
           participant_b: string
@@ -2078,6 +2083,8 @@ export type Database = {
         Insert: {
           best_of_frames: number
           fixture_index: number
+          high_break_a?: number | null
+          high_break_b?: number | null
           id?: string
           participant_a: string
           participant_b: string
@@ -2091,6 +2098,8 @@ export type Database = {
         Update: {
           best_of_frames?: number
           fixture_index?: number
+          high_break_a?: number | null
+          high_break_b?: number | null
           id?: string
           participant_a?: string
           participant_b?: string
@@ -2115,13 +2124,19 @@ export type Database = {
         Row: {
           best_of_frames: number
           created_at: string
+          days_between: number | null
           entry_mode: string
           id: string
+          match_length: string
           name: string
           notes: string | null
           pairing_mode: string
+          participant_ids: Json
           participants: string[]
           previous_champion: string | null
+          scoring: string
+          season: string | null
+          start_date: string | null
           status: string
           tournament_type: string
           updated_at: string
@@ -2130,13 +2145,19 @@ export type Database = {
         Insert: {
           best_of_frames: number
           created_at?: string
+          days_between?: number | null
           entry_mode: string
           id?: string
+          match_length?: string
           name: string
           notes?: string | null
           pairing_mode: string
+          participant_ids?: Json
           participants?: string[]
           previous_champion?: string | null
+          scoring?: string
+          season?: string | null
+          start_date?: string | null
           status?: string
           tournament_type: string
           updated_at?: string
@@ -2145,13 +2166,19 @@ export type Database = {
         Update: {
           best_of_frames?: number
           created_at?: string
+          days_between?: number | null
           entry_mode?: string
           id?: string
+          match_length?: string
           name?: string
           notes?: string | null
           pairing_mode?: string
+          participant_ids?: Json
           participants?: string[]
           previous_champion?: string | null
+          scoring?: string
+          season?: string | null
+          start_date?: string | null
           status?: string
           tournament_type?: string
           updated_at?: string

@@ -17,6 +17,8 @@ export const mirrorMatch = (match: Match, scorerName: string): Match => ({
   user_score: match.opponent_score,
   opponent_score: match.user_score,
   result: match.result === "win" ? "loss" : match.result === "loss" ? "win" : "draw",
+  // The high break typed in with a result is the scorer's own, not the player's.
+  highest_break: undefined,
   linked_by: match.user_id,
 });
 

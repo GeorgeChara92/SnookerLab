@@ -76,7 +76,7 @@ export const ShareMatchSheet = ({
   const [sharing, setSharing] = useState(false);
   const images = useMemo(() => canShareImages(), []);
 
-  const card = useMemo(() => matchCard(frames ?? []), [frames]);
+  const card = useMemo(() => matchCard(frames ?? [], match.highest_break), [frames, match.highest_break]);
   const highlights = useMemo(() => {
     const bestOf = bestOfFor(match);
     return matchHighlights(match, matches, liveFramesByMatch, bestOf ? Math.floor(bestOf / 2) + 1 : undefined);

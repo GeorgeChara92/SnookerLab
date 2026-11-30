@@ -105,7 +105,9 @@ export const MatchDetailScreen = () => {
   const typedScore = frames.length === 0 && (match.user_score > 0 || match.opponent_score > 0);
   // A match a friend scored is theirs: shown here, counted here, changed only by them.
   const linkedIn = Boolean(match.linked_by);
-  const canScoreLive = !typedScore && !complete && !linkedIn;
+  // A result typed in by hand, perhaps with each frame's score: nothing to score live.
+  const manual = match.recording_mode === "manual";
+  const canScoreLive = !typedScore && !complete && !linkedIn && !manual;
   const inProgress = canScoreLive && frames.length > 0;
   const result = countsAsResult(match);
   const won = match.user_score > match.opponent_score;
@@ -319,11 +321,23 @@ export const MatchDetailScreen = () => {
                 { label: "Pots", left: tape.user.pots, right: tape.opponent.pots },
                 { label: "Fouls", left: tape.user.fouls, right: tape.opponent.fouls },
               ].filter(
-                // Pots and fouls are only known for matches scored ball by ball.
-                (row) => (row.label !== "Pots" && row.label !== "Fouls") || tape.user.pots + tape.opponent.pots > 0
+                (row) =>
+                  // Frame scores typed in with a result only give the frames and the points.
+                  (!manual || row.label === "Frames" || row.label === "Points") &&
+                  // Pots and fouls are only known for matches scored ball by ball.
+                  ((row.label !== "Pots" && row.label !== "Fouls") || tape.user.pots + tape.opponent.pots > 0)
               )}
             />
           </BoardPanel>
+        ) : null}
+
+        {manual && match.highest_break && !linkedIn ? (
+          <View style={[styles.card, styles.typedBreak, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.cardTitle, { color: colors.text, marginBottom: 0 }]}>Your highest break</Text>
+            <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.typedBreakValue, { color: colors.primary }]}>
+              {match.highest_break}
+            </Text>
+          </View>
         ) : null}
 
         {/* Frames */}
@@ -337,9 +351,11 @@ export const MatchDetailScreen = () => {
               return (
                 <Pressable
                   key={frame.id}
-                  onPress={() => setOpenFrameId(frame.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Frame ${frame.frame_number}, ${frame.user_score} to ${frame.opponent_score}. Open the timeline`}
+                  // Frames typed in have no timeline to open.
+                  onPress={manual ? undefined : () => setOpenFrameId(frame.id)}
+                  disabled={manual}
+                  accessibilityRole={manual ? "text" : "button"}
+                  accessibilityLabel={`Frame ${frame.frame_number}, ${frame.user_score} to ${frame.opponent_score}${manual ? "" : ". Open the timeline"}`}
                   style={({ pressed }) => [
                     styles.frame,
                     index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null,
@@ -359,7 +375,7 @@ export const MatchDetailScreen = () => {
                       <Text style={{ color: colors.textMuted }}>–</Text>
                       <Text style={{ color: oppWon ? colors.text : colors.textMuted }}>{frame.opponent_score}</Text>
                     </Text>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
+                    {manual ? null : <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />}
                   </View>
                   <View style={[styles.share, { backgroundColor: colors.surfaceMuted }]}>
                     <View
@@ -369,9 +385,11 @@ export const MatchDetailScreen = () => {
                       }}
                     />
                   </View>
-                  <Text style={[styles.frameMeta, { color: colors.textMuted }]}>
-                    High break {frame.highest_break_user} · {frame.highest_break_opponent}
-                  </Text>
+                  {manual ? null : (
+                    <Text style={[styles.frameMeta, { color: colors.textMuted }]}>
+                      High break {frame.highest_break_user} · {frame.highest_break_opponent}
+                    </Text>
+                  )}
                 </Pressable>
               );
             })}
@@ -424,6 +442,8 @@ export const MatchDetailScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  typedBreak: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  typedBreakValue: { fontFamily: FONTS.boardHeavy, fontSize: 32 },
   link: {
     flexDirection: "row",
     alignItems: "center",
