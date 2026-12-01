@@ -20,6 +20,10 @@ import { fixtureScore } from "../features/tournaments/league";
 import { dateKeyFrom, todayKey } from "../utils/date";
 import { flushOutbox, queueWrite, registerSyncHandler } from "../sync/outbox";
 
+/** Whether a league or tournament is someone else's that the player is in, to follow, not change. */
+export const isFollowed = (tournament: Pick<Tournament, "owner_id">, userId: string | null | undefined) =>
+  Boolean(tournament.owner_id && userId && tournament.owner_id !== userId);
+
 /** The database stores the status as text; anything but "completed" is still to play. */
 const fixtureStatus = (value: string): TournamentFixtureStatus => (value === "completed" ? "completed" : "pending");
 
@@ -157,6 +161,7 @@ const getTournamentChampion = (tournament: Tournament): string | null => {
 
 const mapTournamentRow = (row: any, fixtures: TournamentFixture[]): Tournament => ({
   id: row.id,
+  owner_id: row.user_id ?? undefined,
   name: row.name,
   date: row.created_at ? dateKeyFrom(row.created_at) : todayKey(),
   tournament_type: row.tournament_type,
@@ -222,8 +227,13 @@ export const useTournamentsStore = create<TournamentsState>()(
                   season: input.season?.trim() || null,
                   start_date: input.startDate ?? null,
                   days_between: input.startDate ? (input.daysBetween ?? null) : null,
+                }
+              : {}),
+            // Players on Snookered, who can then follow it. Only sent when there are any.
+            ...(input.participantIds && Object.keys(input.participantIds).length
+              ? {
                   participant_ids: Object.fromEntries(
-                    Object.entries(input.participantIds ?? {}).filter(([name]) => participants.includes(name))
+                    Object.entries(input.participantIds).filter(([name]) => participants.includes(name))
                   ),
                 }
               : {}),
@@ -340,6 +350,8 @@ export const useTournamentsStore = create<TournamentsState>()(
       updateFixtureResult: async (tournamentId, fixtureId, result) => {
         const tournament = get().tournaments.find((item) => item.id === tournamentId);
         if (!tournament) return "saved";
+        // One the player is in but someone else runs is theirs to follow, not to change.
+        if (isFollowed(tournament, get().ownerUserId)) return "saved";
 
         const previousFixtures = tournament.fixtures;
 
@@ -473,13 +485,23 @@ export const useTournamentsStore = create<TournamentsState>()(
       },
 
       hydrateTournamentsForUser: async (userId) => {
-        const { data: tournamentRows, error: tournamentError } = await supabase
+        const { data: ownRows, error: tournamentError } = await supabase
           .from("tournaments")
           .select("*")
           .eq("user_id", userId)
           .order("created_at", { ascending: false });
 
         if (tournamentError) throw tournamentError;
+
+        // Ones someone else runs with this player in them (a friend's league, a coach's). Before
+        // 20261201_0001 the column is not there, and this just finds nothing.
+        const { data: followedRows } = await supabase
+          .from("tournaments")
+          .select("*")
+          .contains("member_ids", [userId])
+          .neq("user_id", userId)
+          .order("created_at", { ascending: false });
+        const tournamentRows = [...(ownRows ?? []), ...(followedRows ?? [])];
 
         const tournamentIds = (tournamentRows ?? []).map((row) => row.id);
         if (!tournamentIds.length) {

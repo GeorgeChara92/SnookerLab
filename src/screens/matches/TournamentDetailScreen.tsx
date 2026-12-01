@@ -5,7 +5,9 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useDialog } from "../../components/ui/DialogProvider";
 import { useAppTheme } from "../../hooks/useAppTheme";
-import { useTournamentsStore } from "../../store";
+import { isFollowed, useAuthStore, useTournamentsStore } from "../../store";
+import { useOrganisers } from "../../hooks/useOrganisers";
+import { nameOf } from "../../features/community/types";
 import type { MatchesStackParamList, TournamentFixture, TournamentFrameScore } from "../../types";
 import { buildBracketRounds } from "../../features/tournaments/knockout";
 import { RADIUS, SCRIM, SPACING } from "../../constants";
@@ -27,6 +29,7 @@ const FixtureRow = ({
   delay,
   collapsible = false,
   initialExpanded = true,
+  readOnly = false,
   caption,
 }: {
   fixture: TournamentFixture;
@@ -35,6 +38,8 @@ const FixtureRow = ({
   delay: number;
   collapsible?: boolean;
   initialExpanded?: boolean;
+  /** Someone else's tournament the player follows: scores show, entry does not. */
+  readOnly?: boolean;
   /** Small label above the tie, e.g. which meeting of a league pairing this is. */
   caption?: string;
 }) => {
@@ -179,7 +184,7 @@ const FixtureRow = ({
         })}
       </View>
 
-      {collapsible ? (
+      {collapsible && !readOnly ? (
         <Pressable
           style={styles.expandRow}
           onPress={() => setIsExpanded((prev) => !prev)}
@@ -193,7 +198,7 @@ const FixtureRow = ({
 
       {isAutoAdvanced ? (
         <Text style={[styles.matchScoreText, { color: colors.textMuted }]}>Bye - through to the next round</Text>
-      ) : isExpanded ? (
+      ) : isExpanded && !readOnly ? (
         <>
           <View style={styles.resultRow}>
             <Text style={[styles.frameLabel, { color: colors.textMuted }]}>Enter frame scores</Text>
@@ -254,6 +259,8 @@ export const TournamentDetailScreen = () => {
   const dialog = useDialog();
   const { getTournamentById, updateFixtureResult, deleteTournament } = useTournamentsStore();
   const tournament = getTournamentById(tournamentId);
+  const me = useAuthStore((state) => state.user?.id ?? null);
+  const profiles = useOrganisers([tournament]);
   const [showChampionModal, setShowChampionModal] = useState(false);
   const [showActionsModal, setShowActionsModal] = useState(false);
   const [collapsedKnockoutRounds, setCollapsedKnockoutRounds] = useState<Record<number, boolean>>({});
@@ -322,6 +329,18 @@ export const TournamentDetailScreen = () => {
     return trimmed;
   }, [tournament?.name]);
 
+  // Opened from a notification before it has loaded: fetch it once.
+  const hydrate = useTournamentsStore((state) => state.hydrateTournamentsForUser);
+  const [looking, setLooking] = useState(false);
+  const missing = !tournament;
+  useEffect(() => {
+    if (!missing || !me) return;
+    setLooking(true);
+    hydrate(me)
+      .catch(() => undefined)
+      .finally(() => setLooking(false));
+  }, [missing, me, hydrate]);
+
   useEffect(() => {
     if (tournament?.tournament_type === "league") navigation.dispatch(StackActions.replace("LeagueDetail", { tournamentId }));
   }, [navigation, tournament?.tournament_type, tournamentId]);
@@ -348,12 +367,18 @@ export const TournamentDetailScreen = () => {
   if (!tournament) {
     return (
       <View style={[styles.emptyWrap, { backgroundColor: colors.background }]}>
-        <Text style={[styles.emptyText, { color: colors.textMuted }]}>Tournament not found.</Text>
+        <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+          {looking ? "Loading the tournament…" : "This tournament has been deleted, or you are no longer in it."}
+        </Text>
       </View>
     );
   }
   // Leagues have their own page; this one draws knockouts.
   if (tournament.tournament_type === "league") return null;
+
+  // Someone else's tournament the player is in: to follow, not to change.
+  const followed = isFollowed(tournament, me);
+  const organiser = followed && tournament.owner_id ? profiles[tournament.owner_id] : undefined;
 
   const handleFreshStart = () => {
     if (tournament.tournament_type === "knockout") {
@@ -374,6 +399,7 @@ export const TournamentDetailScreen = () => {
               pairingMode: "random",
               bestOfFrames: tournament.best_of_frames,
               previousChampion: completion.champion ?? undefined,
+              participantIds: tournament.participant_ids,
               autoRunDraw: true,
             },
           });
@@ -388,24 +414,12 @@ export const TournamentDetailScreen = () => {
               pairingMode: "manual",
               bestOfFrames: tournament.best_of_frames,
               previousChampion: completion.champion ?? undefined,
+              participantIds: tournament.participant_ids,
             },
           });
         },
       });
-      return;
     }
-
-    navigation.navigate("NewTournament", {
-      prefill: {
-        name: tournament.name,
-        participants: tournament.participants,
-        tournamentType: tournament.tournament_type,
-        entryMode: tournament.entry_mode,
-        pairingMode: tournament.pairing_mode,
-        bestOfFrames: tournament.best_of_frames,
-        previousChampion: completion.champion ?? undefined,
-      },
-    });
   };
 
   /**
@@ -460,15 +474,22 @@ export const TournamentDetailScreen = () => {
             </Text>
           </View>
 
-          <Pressable
-            style={[styles.iconAction, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
-            onPress={openHeroActions}
-            accessibilityRole="button"
-            accessibilityLabel="Tournament options"
-          >
-            <MaterialCommunityIcons name="dots-horizontal" size={20} color={colors.text} />
-          </Pressable>
+          {followed ? null : (
+            <Pressable
+              style={[styles.iconAction, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
+              onPress={openHeroActions}
+              accessibilityRole="button"
+              accessibilityLabel="Tournament options"
+            >
+              <MaterialCommunityIcons name="dots-horizontal" size={20} color={colors.text} />
+            </Pressable>
+          )}
         </View>
+        {followed ? (
+          <Text style={[styles.heroFootnote, { color: colors.textMuted }]}>
+            Run by {organiser ? nameOf(organiser) : "another player"}. You can follow it here; they enter the results.
+          </Text>
+        ) : null}
 
         <View style={styles.heroFactsRow}>
           <View style={styles.heroFact}>
@@ -628,6 +649,7 @@ export const TournamentDetailScreen = () => {
                         delay={60 * (fixtureIndex + 1 + roundIndex)}
                         colors={colors}
                         onSave={saveFixtureResult}
+                        readOnly={followed}
                       />
                     ))
                 )
@@ -730,6 +752,7 @@ export const TournamentDetailScreen = () => {
                     pairingMode: tournament.pairing_mode,
                     bestOfFrames: tournament.best_of_frames,
                     previousChampion: completion.champion ?? undefined,
+              participantIds: tournament.participant_ids,
                   },
                 });
               }}

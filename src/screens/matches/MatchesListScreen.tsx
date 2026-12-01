@@ -8,7 +8,9 @@ import { useDialog } from "../../components/ui/DialogProvider";
 import { DayHeader, FormStrip, MatchRow, SectionHeader } from "../../components/matches/MatchRows";
 import { LinkRequests } from "../../components/matches/LinkRequests";
 import { TierPaywallModal } from "../../components/subscription";
-import { useMatchesStore, useTournamentsStore } from "../../store";
+import { isFollowed, useAuthStore, useMatchesStore, useTournamentsStore } from "../../store";
+import { useOrganisers } from "../../hooks/useOrganisers";
+import { nameOf } from "../../features/community/types";
 import type { MatchesStackParamList, Tournament } from "../../types";
 import { computeLeagueStandings } from "../../features/tournaments/leagueStandings";
 import { leagueTitle } from "../../features/tournaments/league";
@@ -53,10 +55,12 @@ const tournamentChampion = (tournament: Tournament): string | null => {
 
 export const MatchesListScreen = () => {
   const navigation = useNavigation<NavigationProp<MatchesStackParamList>>();
+  const me = useAuthStore((state) => state.user?.id ?? null);
   const { matches, deleteMatch } = useMatchesStore(useShallow((state) => ({ matches: state.matches, deleteMatch: state.deleteMatch })));
   const { tournaments, deleteTournament } = useTournamentsStore(
     useShallow((state) => ({ tournaments: state.tournaments, deleteTournament: state.deleteTournament }))
   );
+  const profiles = useOrganisers(tournaments);
   const { colors } = useAppTheme();
   const dialog = useDialog();
   const subscription = useSubscriptionAccess();
@@ -383,13 +387,10 @@ export const MatchesListScreen = () => {
             const champion = tournamentChampion(tournament);
             const progress = total ? done / total : 0;
 
-            return (
-              <SwipeToDelete
-                key={tournament.id}
-                onDelete={() => confirmDeleteTournament(tournament)}
-                deleteLabel={`Delete ${tournament.name}`}
-                gapBelow={SPACING.sm}
-              >
+            // One someone else runs, with the player in it: theirs to follow, not to delete.
+            const followed = isFollowed(tournament, me);
+            const organiser = followed && tournament.owner_id ? profiles[tournament.owner_id] : undefined;
+            const card = (
                 <Pressable
                   onPress={() =>
                     tournament.tournament_type === "league"
@@ -435,7 +436,9 @@ export const MatchesListScreen = () => {
                       </Text>
                     </View>
                     <Text style={[styles.tournamentMeta, { color: colors.textMuted }]} numberOfLines={1}>
-                      {tournament.tournament_type === "knockout" ? "Knockout" : "League"} ·{" "}
+                      {followed
+                        ? `Run by ${organiser ? nameOf(organiser) : "another player"} · `
+                        : `${tournament.tournament_type === "knockout" ? "Knockout" : "League"} · `}
                       {tournament.participants.filter((name) => !/^BYE\b/i.test(name)).length} players ·{" "}
                       {complete ? (champion ? `Won by ${champion}` : "Complete") : `${done} of ${total} played`}
                     </Text>
@@ -456,6 +459,18 @@ export const MatchesListScreen = () => {
 
                   <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
                 </Pressable>
+            );
+
+            return followed ? (
+              <View key={tournament.id}>{card}</View>
+            ) : (
+              <SwipeToDelete
+                key={tournament.id}
+                onDelete={() => confirmDeleteTournament(tournament)}
+                deleteLabel={`Delete ${tournament.name}`}
+                gapBelow={SPACING.sm}
+              >
+                {card}
               </SwipeToDelete>
             );
           })}

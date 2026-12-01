@@ -130,3 +130,32 @@ export const leagueWeekCount = (playerCount: number, meetings = 1) => {
   if (playerCount < 2) return 0;
   return (playerCount % 2 === 0 ? playerCount - 1 : playerCount) * Math.max(1, meetings);
 };
+
+/**
+ * The name a person on Snookered goes into a league or tournament under: their own, or - when that
+ * is already taken - with their @handle, then a number, so every entry in the table is different.
+ */
+export const entryNameFor = (own: string, handle: string | null | undefined, taken: string[]) => {
+  const clash = (candidate: string) => taken.some((item) => item.toLowerCase() === candidate.toLowerCase());
+  if (!clash(own)) return own;
+  const handled = handle ? `${own} (@${handle})` : own;
+  let candidate = handled;
+  for (let n = 2; clash(candidate); n += 1) candidate = `${handled} ${n}`;
+  return candidate;
+};
+
+/** Many people at once (a coaching group): each with an entry name, in order, none repeated. */
+export const entriesFor = (
+  people: Array<{ id: string; name: string; handle?: string | null }>,
+  existing: { names: string[]; ids: Record<string, string> } = { names: [], ids: {} }
+) => {
+  const names = [...existing.names];
+  const ids = { ...existing.ids };
+  people.forEach((person) => {
+    if (Object.values(ids).includes(person.id)) return;
+    const entry = entryNameFor(person.name, person.handle, names);
+    names.push(entry);
+    ids[entry] = person.id;
+  });
+  return { names, ids };
+};

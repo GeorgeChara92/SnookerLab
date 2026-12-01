@@ -80,7 +80,12 @@ export const useSubscriptionAccess = () => {
 
     const usage = {
       matches: countInPeriod(matches.map((item) => item.created_at), periodStart, periodEnd),
-      tournaments: countInPeriod(tournaments.map((item) => item.created_at), periodStart, periodEnd),
+      // Only the ones the player made: a friend's or coach's league they are in is not theirs.
+      tournaments: countInPeriod(
+        tournaments.filter((item) => !item.owner_id || item.owner_id === user?.id).map((item) => item.created_at),
+        periodStart,
+        periodEnd
+      ),
       aiAnalyses: countInPeriod(analyses.map((item) => item.created_at), periodStart, periodEnd),
       // Routines the player built, not ones saved from the community.
       customRoutines: customRoutines.filter((routine) => !routine.sourceSharedId).length,
@@ -89,7 +94,9 @@ export const useSubscriptionAccess = () => {
 
     const remaining = {
       matches: limits.matchesPerPeriod === null ? null : Math.max(0, limits.matchesPerPeriod - usage.matches),
-      tournaments: limits.tournamentsPerPeriod === null ? null : Math.max(0, limits.tournamentsPerPeriod - usage.tournaments),
+      // A coach on the Coach plan runs leagues and tournaments for clients, so has no limit on them.
+      tournaments:
+        coach || limits.tournamentsPerPeriod === null ? null : Math.max(0, limits.tournamentsPerPeriod - usage.tournaments),
       aiAnalyses: limits.aiAnalysesPerPeriod === null ? null : Math.max(0, limits.aiAnalysesPerPeriod - usage.aiAnalyses),
     };
 
@@ -112,5 +119,5 @@ export const useSubscriptionAccess = () => {
       /** Whether a result card background can be picked on this plan. */
       canUseShareTheme: (themeId: string) => SHARE_THEMES[tier] === null || SHARE_THEMES[tier]!.includes(themeId),
     };
-  }, [analyses, customRoutines, matches, templates, tournaments, user?.created_at, user?.subscription_anchor_date, user?.subscription_tier, user?.coach_subscription_active]);
+  }, [analyses, customRoutines, matches, templates, tournaments, user?.created_at, user?.id, user?.subscription_anchor_date, user?.subscription_tier, user?.coach_subscription_active]);
 };

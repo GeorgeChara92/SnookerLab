@@ -1,11 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "../../hooks/useAppTheme";
-import { useTournamentsStore } from "../../store";
+import { isFollowed, useAuthStore, useTournamentsStore } from "../../store";
+import { useUiModeStore } from "../../store/uiModeStore";
+import { nameOf } from "../../features/community/types";
+import { useOrganisers } from "../../hooks/useOrganisers";
 import { useCommunityStore } from "../../store/communityStore";
 import { useDialog } from "../../components/ui/DialogProvider";
 import { SyncBanner } from "../../components/ui/SyncBanner";
@@ -37,7 +40,26 @@ export const LeagueDetailScreen = () => {
   const league = useTournamentsStore((state) => state.tournaments.find((item) => item.id === tournamentId));
   const updateFixtureResult = useTournamentsStore((state) => state.updateFixtureResult);
   const deleteTournament = useTournamentsStore((state) => state.deleteTournament);
-  const profiles = useCommunityStore((state) => state.profiles);
+  const profiles = useOrganisers([league]);
+  // Everyone in it who is on Snookered, for their avatars, whoever's league it is.
+  const ensureProfiles = useCommunityStore((state) => state.ensureProfiles);
+  const memberIds = Object.values(league?.participant_ids ?? {}).join(",");
+  useEffect(() => {
+    if (memberIds) void ensureProfiles(memberIds.split(","));
+  }, [memberIds, ensureProfiles]);
+  const me = useAuthStore((state) => state.user?.id ?? null);
+  const coachView = useUiModeStore((state) => state.viewMode === "coach");
+  const hydrate = useTournamentsStore((state) => state.hydrateTournamentsForUser);
+  // Opened from a notification before the league has loaded: fetch it once.
+  const [looking, setLooking] = useState(false);
+  const missing = !league;
+  useEffect(() => {
+    if (!missing || !me) return;
+    setLooking(true);
+    hydrate(me)
+      .catch(() => undefined)
+      .finally(() => setLooking(false));
+  }, [missing, me, hydrate]);
 
   const [tab, setTab] = useState<Tab>("table");
   // Opens on the first week with a match to play, and stays there as its results go in.
@@ -63,10 +85,16 @@ export const LeagueDetailScreen = () => {
     return (
       <View style={[styles.missing, { backgroundColor: colors.background }]}>
         <MaterialCommunityIcons name="table-large" size={32} color={colors.textMuted} />
-        <Text style={[styles.missingText, { color: colors.textMuted }]}>This league has been deleted.</Text>
+        <Text style={[styles.missingText, { color: colors.textMuted }]}>
+          {looking ? "Loading the league…" : "This league has been deleted, or you are no longer in it."}
+        </Text>
       </View>
     );
   }
+
+  // Someone else's league the player is in: to follow, not to change.
+  const followed = isFollowed(league, me);
+  const organiser = followed && league.owner_id ? profiles[league.owner_id] : undefined;
 
   const done = league.fixtures.filter((fixture) => fixture.status === "completed").length;
   const total = league.fixtures.length;
@@ -76,9 +104,12 @@ export const LeagueDetailScreen = () => {
   const thisWeek = weeks.find((item) => item.round === shownWeek);
 
   const idOf = (name: string) => league.participant_ids?.[name];
+  // Coach view has no Community tab to open a profile in.
+  const canOpenPlayer = (name: string) => Boolean(idOf(name)) && !coachView;
   const openPlayer = (name: string) => {
     const userId = idOf(name);
-    if (userId) (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId }, initial: false });
+    if (userId && !coachView)
+      (navigation as any).navigate("Community", { screen: "PlayerProfile", params: { userId }, initial: false });
   };
 
   /** A player's name, with their avatar when they are an app friend. */
@@ -182,6 +213,11 @@ export const LeagueDetailScreen = () => {
         <View style={[styles.track, { backgroundColor: colors.boardMuted + "40" }]}>
           <View style={[styles.fill, { width: `${total ? (done / total) * 100 : 0}%`, backgroundColor: colors.boardRule }]} />
         </View>
+        {followed ? (
+          <Text style={[styles.factLabel, { color: colors.boardMuted, marginTop: SPACING.sm }]}>
+            Run by {organiser ? nameOf(organiser) : "another player"}. You can follow it here; they enter the results.
+          </Text>
+        ) : null}
         {champion ? (
           <View style={styles.champion}>
             <MaterialCommunityIcons name="trophy" size={18} color={colors.boardRule} />
@@ -235,9 +271,9 @@ export const LeagueDetailScreen = () => {
           {standings.map((row, index) => (
             <Pressable
               key={row.name}
-              onPress={idOf(row.name) ? () => openPlayer(row.name) : undefined}
-              disabled={!idOf(row.name)}
-              accessibilityRole={idOf(row.name) ? "button" : "text"}
+              onPress={canOpenPlayer(row.name) ? () => openPlayer(row.name) : undefined}
+              disabled={!canOpenPlayer(row.name)}
+              accessibilityRole={canOpenPlayer(row.name) ? "button" : "text"}
               accessibilityLabel={`${index + 1}, ${row.name}: played ${row.p}, won ${row.w}, drawn ${row.d}, lost ${row.l}, frames ${row.f} for ${row.a} against, ${row.pts} points`}
               style={[
                 styles.tableRow,
@@ -338,6 +374,7 @@ export const LeagueDetailScreen = () => {
                   length={length}
                   onSave={save(fixture.id)}
                   renderName={(name, emphasis) => renderName(name, emphasis)}
+                  readOnly={followed}
                 />
               ))}
             </View>
@@ -378,22 +415,26 @@ export const LeagueDetailScreen = () => {
         </View>
       ) : null}
 
-      {/* What next */}
-      <Pressable
-        onPress={newSeason}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.secondary,
-          { borderColor: finished ? colors.primary : colors.border, backgroundColor: pressed ? colors.surfaceMuted : colors.surface },
-        ]}
-      >
-        <MaterialCommunityIcons name="calendar-refresh-outline" size={20} color={finished ? colors.primary : colors.text} />
-        <Text style={[styles.secondaryText, { color: finished ? colors.primary : colors.text }]}>Start a new season</Text>
-      </Pressable>
-      <Pressable onPress={confirmDelete} accessibilityRole="button" style={styles.delete}>
-        <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.danger} />
-        <Text style={[styles.deleteText, { color: colors.danger }]}>Delete league</Text>
-      </Pressable>
+      {/* What next: the organiser's to decide */}
+      {followed ? null : (
+        <>
+          <Pressable
+            onPress={newSeason}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.secondary,
+              { borderColor: finished ? colors.primary : colors.border, backgroundColor: pressed ? colors.surfaceMuted : colors.surface },
+            ]}
+          >
+            <MaterialCommunityIcons name="calendar-refresh-outline" size={20} color={finished ? colors.primary : colors.text} />
+            <Text style={[styles.secondaryText, { color: finished ? colors.primary : colors.text }]}>Start a new season</Text>
+          </Pressable>
+          <Pressable onPress={confirmDelete} accessibilityRole="button" style={styles.delete}>
+            <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.danger} />
+            <Text style={[styles.deleteText, { color: colors.danger }]}>Delete league</Text>
+          </Pressable>
+        </>
+      )}
     </ScrollView>
   );
 };

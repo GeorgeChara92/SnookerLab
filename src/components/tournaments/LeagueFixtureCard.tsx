@@ -25,8 +25,11 @@ export const LeagueFixtureCard = ({
   length,
   onSave,
   renderName,
+  readOnly = false,
 }: {
   fixture: TournamentFixture;
+  /** Someone else's league the player follows: results show, but only the organiser enters them. */
+  readOnly?: boolean;
   length: LeagueMatchLength;
   onSave: (frames: TournamentFrameScore[], highBreaks: { a?: number; b?: number }) => void;
   /** Draws a player's name, with their avatar when they are a friend. */
@@ -119,10 +122,11 @@ export const LeagueFixtureCard = ({
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable
-        onPress={() => setOpen((value) => !value)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${fixture.participant_a} v ${fixture.participant_b}, ${status}. ${open ? "Close" : played ? "Edit the result" : "Enter the result"}`}
+        onPress={readOnly ? undefined : () => setOpen((value) => !value)}
+        disabled={readOnly}
+        accessibilityRole={readOnly ? "text" : "button"}
+        accessibilityState={readOnly ? undefined : { expanded: open }}
+        accessibilityLabel={`${fixture.participant_a} v ${fixture.participant_b}, ${status}${readOnly ? "" : `. ${open ? "Close" : played ? "Edit the result" : "Enter the result"}`}`}
       >
         {seat(fixture.participant_a, fixture.score_a, aWon, true)}
         {seat(fixture.participant_b, fixture.score_b, bWon, false)}
@@ -134,12 +138,16 @@ export const LeagueFixtureCard = ({
             </Text>
           ) : null}
           <View style={styles.flex} />
-          <Text style={[styles.action, { color: colors.primary }]}>{open ? "Close" : played ? "Edit" : "Enter result"}</Text>
-          <MaterialCommunityIcons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.primary} />
+          {readOnly ? null : (
+            <>
+              <Text style={[styles.action, { color: colors.primary }]}>{open ? "Close" : played ? "Edit" : "Enter result"}</Text>
+              <MaterialCommunityIcons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.primary} />
+            </>
+          )}
         </View>
       </Pressable>
 
-      {open ? (
+      {open && !readOnly ? (
         <View style={[styles.entry, { borderTopColor: colors.border }]}>
           <View style={styles.entryHead}>
             <Text style={[styles.entryFrame, { color: colors.textMuted }]} />

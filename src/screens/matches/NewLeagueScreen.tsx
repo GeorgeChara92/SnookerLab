@@ -5,17 +5,17 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useShallow } from "zustand/react/shallow";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
-import { useAuthStore, useTournamentsStore } from "../../store";
+import { useTournamentsStore } from "../../store";
 import { useCommunityStore } from "../../store/communityStore";
 import { useDialog } from "../../components/ui/DialogProvider";
 import { TierPaywallModal } from "../../components/subscription";
 import { CommunityAvatar } from "../../components/community/CommunityAvatar";
 import { nameOf, type PublicProfile } from "../../features/community/types";
+import { QuickAddPlayers } from "../../components/tournaments/QuickAddPlayers";
 import { leagueTieCount } from "../../features/tournaments/leagueSchedule";
-import { leagueWeekCount, weekDate } from "../../features/tournaments/league";
+import { entriesFor, leagueWeekCount, weekDate } from "../../features/tournaments/league";
 import { FONTS, HIT_TARGET, RADIUS, SPACING, isSubscriptionLimitError } from "../../constants";
 import { parseDateKey, toLocalDateKey, todayKey } from "../../utils/date";
 import type { LeagueMatchLength, LeagueScoring, MatchesStackParamList } from "../../types";
@@ -55,26 +55,15 @@ export const NewLeagueScreen = () => {
   const [length, setLength] = useState<LeagueMatchLength>(prefill?.matchLength ?? "best_of");
   const [frames, setFrames] = useState(prefill?.frames ?? 3);
   const [meetings, setMeetings] = useState(prefill?.meetings ?? 1);
-  const [cadence, setCadence] = useState<number | null>(prefill?.daysBetween ?? 7);
+  // A new season keeps the last one's dates, or its lack of them; a new league starts weekly.
+  const [cadence, setCadence] = useState<number | null>(prefill ? (prefill.daysBetween ?? null) : 7);
   const [startDate, setStartDate] = useState(todayKey());
   const [saving, setSaving] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
 
-  // Friends can be added by tapping them, so it is clear which player is who.
-  const me = useAuthStore((state) => state.user?.id ?? null);
-  const { friendships, profiles } = useCommunityStore(
-    useShallow((state) => ({ friendships: state.friendships, profiles: state.profiles }))
-  );
-  const friends = useMemo(
-    () =>
-      friendships
-        .filter((item) => item.status === "accepted")
-        .map((item) => profiles[item.requester === me ? item.addressee : item.requester])
-        .filter((profile): profile is PublicProfile => Boolean(profile))
-        .sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
-    [friendships, me, profiles]
-  );
-  const friendIn = (profile: PublicProfile) => Object.values(playerIds).includes(profile.id);
+  // Clients, coaching groups and friends can be added with a tap; they can then follow the league.
+  const profiles = useCommunityStore((state) => state.profiles);
+  const chosenIds = useMemo(() => Object.values(playerIds), [playerIds]);
   const profileFor = (player: string) => {
     const id = playerIds[player];
     return id ? (profiles[id] ?? null) : null;
@@ -98,17 +87,19 @@ export const NewLeagueScreen = () => {
     setTypedPlayer("");
   };
 
-  const toggleFriend = (profile: PublicProfile) => {
-    if (friendIn(profile)) {
-      const player = Object.keys(playerIds).find((key) => playerIds[key] === profile.id);
-      if (player) removePlayer(player);
-      return;
-    }
-    let player = nameOf(profile);
-    // Two friends can share a name; the second goes in with their handle.
-    if (has(player)) player = profile.handle ? `${player} (@${profile.handle})` : `${player} 2`;
-    setPlayers((list) => [...list, player]);
-    setPlayerIds((ids) => ({ ...ids, [player]: profile.id }));
+  const addPeople = (people: PublicProfile[]) => {
+    const { names, ids } = entriesFor(
+      people.map((profile) => ({ id: profile.id, name: nameOf(profile), handle: profile.handle })),
+      { names: players, ids: playerIds }
+    );
+    setPlayers(names);
+    setPlayerIds(ids);
+  };
+
+  const togglePerson = (profile: PublicProfile) => {
+    const player = Object.keys(playerIds).find((key) => playerIds[key] === profile.id);
+    if (player) removePlayer(player);
+    else addPeople([profile]);
   };
 
   const removePlayer = (player: string) => {
@@ -285,38 +276,7 @@ export const NewLeagueScreen = () => {
           </Pressable>
         </View>
 
-        {friends.length ? (
-          <>
-            <Text style={[styles.help, { color: colors.textMuted }]}>Or tap a friend to add them:</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.friends}>
-              {friends.map((profile) => {
-                const selected = friendIn(profile);
-                return (
-                  <Pressable
-                    key={profile.id}
-                    onPress={() => toggleFriend(profile)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={nameOf(profile)}
-                    style={[
-                      styles.friend,
-                      {
-                        borderColor: selected ? colors.primary : colors.border,
-                        backgroundColor: selected ? colors.primary + "14" : colors.surface,
-                      },
-                    ]}
-                  >
-                    <CommunityAvatar profile={profile} size={28} />
-                    <Text style={[styles.friendName, { color: colors.text }]} numberOfLines={1}>
-                      {nameOf(profile)}
-                    </Text>
-                    {selected ? <MaterialCommunityIcons name="check" size={16} color={colors.primary} /> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </>
-        ) : null}
+        <QuickAddPlayers chosenIds={chosenIds} onToggle={togglePerson} onAddMany={addPeople} />
 
         {players.length ? (
           <View style={[styles.players, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -519,19 +479,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  friends: { gap: SPACING.sm, paddingVertical: 2 },
-  friend: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    maxWidth: 200,
-    minHeight: 40,
-    paddingLeft: 6,
-    paddingRight: SPACING.md,
-    borderWidth: 1,
-    borderRadius: RADIUS.pill,
-  },
-  friendName: { flexShrink: 1, fontSize: 14, fontWeight: "700" },
   players: { borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACING.md },
   player: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: HIT_TARGET },
   playerName: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: "700" },

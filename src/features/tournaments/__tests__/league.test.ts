@@ -1,6 +1,8 @@
 import type { TournamentFixture, TournamentFrameScore } from "../../../types";
 import {
   currentWeek,
+  entriesFor,
+  entryNameFor,
   fixtureScore,
   leagueBreaks,
   leagueTitle,
@@ -166,4 +168,29 @@ describe("league breaks", () => {
 it("titles a league with its season", () => {
   expect(leagueTitle("Club League", "Winter 2026")).toBe("Club League · Winter 2026");
   expect(leagueTitle("Club League ", " ")).toBe("Club League");
+});
+
+describe("entry names for people on Snookered", () => {
+  it("is their own name when it is free", () => {
+    expect(entryNameFor("Sam Lee", "sam", ["Ann"])).toBe("Sam Lee");
+  });
+
+  it("adds the handle, then a number, when the name is taken", () => {
+    expect(entryNameFor("Sam Lee", "samlee", ["sam lee"])).toBe("Sam Lee (@samlee)");
+    expect(entryNameFor("Sam Lee", "samlee", ["Sam Lee", "Sam Lee (@samlee)"])).toBe("Sam Lee (@samlee) 2");
+    expect(entryNameFor("Sam Lee", null, ["Sam Lee"])).toBe("Sam Lee 2");
+  });
+
+  it("adds a whole group, skipping anyone already in", () => {
+    const result = entriesFor(
+      [
+        { id: "1", name: "Sam" },
+        { id: "2", name: "Sam", handle: "sam2" },
+        { id: "3", name: "Jo" },
+      ],
+      { names: ["Jo"], ids: { Jo: "3" } }
+    );
+    expect(result.names).toEqual(["Jo", "Sam", "Sam (@sam2)"]);
+    expect(result.ids).toEqual({ Jo: "3", Sam: "1", "Sam (@sam2)": "2" });
+  });
 });

@@ -20,9 +20,27 @@ const conversationIdOf = (notification: Notifications.Notification): string | nu
   return typeof id === "string" && id ? id : null;
 };
 
-/** The social and coaching notifications the server sends (20261115_0002_more_push.sql). */
-type Kind = "friendRequest" | "friendAccepted" | "matchConfirm" | "matchAnswered" | "groupInvite" | "coachBooking";
-const KINDS: Kind[] = ["friendRequest", "friendAccepted", "matchConfirm", "matchAnswered", "groupInvite", "coachBooking"];
+/** The social and coaching notifications the server sends (20261115_0002_more_push.sql, and
+ *  20261201_0001_shared_competitions.sql for leagues and tournaments). */
+type Kind =
+  | "friendRequest"
+  | "friendAccepted"
+  | "matchConfirm"
+  | "matchAnswered"
+  | "groupInvite"
+  | "coachBooking"
+  | "competitionAdded"
+  | "competitionResult";
+const KINDS: Kind[] = [
+  "friendRequest",
+  "friendAccepted",
+  "matchConfirm",
+  "matchAnswered",
+  "groupInvite",
+  "coachBooking",
+  "competitionAdded",
+  "competitionResult",
+];
 const kindOf = (notification: Notifications.Notification): Kind | null => {
   const kind = dataOf(notification).kind;
   return typeof kind === "string" && (KINDS as string[]).includes(kind) ? (kind as Kind) : null;
@@ -108,6 +126,13 @@ const openKind = (notification: Notifications.Notification): (() => boolean) | n
       return () => openPlayerTab("Community", "Groups");
     case "coachBooking":
       return textOf(notification, "side") === "coach" ? openCoachToday : () => openPlayerTab("Coaching");
+    case "competitionAdded":
+    case "competitionResult": {
+      // A league or tournament the player is in, run by a friend or their coach.
+      const tournamentId = textOf(notification, "tournamentId");
+      const screen = textOf(notification, "type") === "league" ? "LeagueDetail" : "TournamentDetail";
+      return () => (tournamentId ? openPlayerTab("Matches", screen, { tournamentId }) : openPlayerTab("Matches"));
+    }
     default:
       return null;
   }

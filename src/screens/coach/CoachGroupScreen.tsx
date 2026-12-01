@@ -23,6 +23,7 @@ import {
   removeGroupMember,
 } from "../../features/coach/groups";
 import { groupMediaUrl } from "../../features/coach/groupMedia";
+import { entriesFor } from "../../features/tournaments/league";
 import type { CoachGroupMember, CoachGroupPost } from "../../features/coach/types";
 import { HIT_TARGET, RADIUS, SCRIM, SPACING } from "../../constants";
 
@@ -188,6 +189,18 @@ export const CoachGroupScreen = () => {
       },
     });
 
+  /** A league for everyone in the group, set up with them already in it. */
+  const startLeague = () => {
+    const { names, ids } = entriesFor(
+      members.map((member) => ({
+        id: member.playerId,
+        name: nameOf(profiles[member.playerId]),
+        handle: profiles[member.playerId]?.handle,
+      }))
+    );
+    navigation.navigate("NewLeague", { prefill: { name: `${groupName} League`, participants: names, participantIds: ids } });
+  };
+
   const removeGroup = () =>
     dialog.confirm({
       title: `Delete ${groupName}?`,
@@ -289,14 +302,31 @@ export const CoachGroupScreen = () => {
       {canManage ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + SPACING.sm, borderTopColor: colors.border }]}>
           {tab === "members" ? (
-            <Pressable
-              onPress={() => setAddingMembers(true)}
-              accessibilityRole="button"
-              style={[styles.postButton, { backgroundColor: colors.primary }]}
-            >
-              <MaterialCommunityIcons name="account-plus-outline" size={20} color={colors.onPrimary} />
-              <Text style={[styles.postButtonText, { color: colors.onPrimary }]}>Add clients</Text>
-            </Pressable>
+            <>
+              <Pressable
+                onPress={() => setAddingMembers(true)}
+                accessibilityRole="button"
+                style={[styles.postButton, { backgroundColor: colors.primary }]}
+              >
+                <MaterialCommunityIcons name="account-plus-outline" size={20} color={colors.onPrimary} />
+                <Text style={[styles.postButtonText, { color: colors.onPrimary }]} numberOfLines={1}>
+                  Add clients
+                </Text>
+              </Pressable>
+              {members.length >= 2 ? (
+                <Pressable
+                  onPress={startLeague}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Start a league for ${groupName}`}
+                  style={[styles.leagueButton, { borderColor: colors.primary }]}
+                >
+                  <MaterialCommunityIcons name="table-large" size={20} color={colors.primary} />
+                  <Text style={[styles.postButtonText, { color: colors.primary }]} numberOfLines={1}>
+                    League
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
           ) : (
             <Pressable
               onPress={() => navigation.navigate("CoachGroupPostForm", { groupId })}
@@ -409,7 +439,17 @@ const styles = StyleSheet.create({
   memberName: { flex: 1, fontSize: 15, fontWeight: "700" },
   footer: { flexDirection: "row", gap: SPACING.sm, padding: SPACING.lg, borderTopWidth: StyleSheet.hairlineWidth },
   postButton: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: HIT_TARGET + 4, borderRadius: RADIUS.md },
-  postButtonText: { fontSize: 16, fontWeight: "800" },
+  postButtonText: { flexShrink: 1, fontSize: 16, fontWeight: "800" },
+  leagueButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: HIT_TARGET + 4,
+    paddingHorizontal: SPACING.md,
+    borderWidth: 1.5,
+    borderRadius: RADIUS.md,
+  },
   deleteGroup: { width: HIT_TARGET + 4, alignItems: "center", justifyContent: "center" },
   sheet: {
     marginTop: "auto",

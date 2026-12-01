@@ -21,6 +21,9 @@ import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { useTournamentsStore } from "../../store";
 import type { MatchesStackParamList, TournamentEntryMode, TournamentPairingMode, TournamentType } from "../../types";
 import { TierPaywallModal } from "../../components/subscription";
+import { QuickAddPlayers } from "../../components/tournaments/QuickAddPlayers";
+import { entriesFor } from "../../features/tournaments/league";
+import { nameOf, type PublicProfile } from "../../features/community/types";
 import { HIT_TARGET, RADIUS, SCRIM, SPACING, TYPE, isSubscriptionLimitError } from "../../constants";
 
 import { useShallow } from "zustand/react/shallow";
@@ -181,6 +184,10 @@ export const NewTournamentScreen = () => {
   const [participantName, setParticipantName] = useState("");
   const [singlesParticipants, setSinglesParticipants] = useState<string[]>(
     prefill?.entryMode === "singles" ? prefill.participants : []
+  );
+  // Singles entries who are on Snookered (clients, group members, friends), so they can follow it.
+  const [playerIds, setPlayerIds] = useState<Record<string, string>>(
+    prefill?.entryMode === "singles" ? (prefill.participantIds ?? {}) : {}
   );
   const [doublesPlayers, setDoublesPlayers] = useState<string[]>([]);
   const [doublesTeams, setDoublesTeams] = useState<string[]>(
@@ -444,8 +451,26 @@ export const NewTournamentScreen = () => {
   }, [drawModalVisible, drawPhase, prefill?.autoRunDraw, drawPreviewPairs.length]);
 
   const removeParticipant = (target: string) => {
-    if (entryMode === "singles") setSinglesParticipants((prev) => prev.filter((item) => item !== target));
-    else setDoublesTeams((prev) => prev.filter((item) => item !== target));
+    if (entryMode === "singles") {
+      setSinglesParticipants((prev) => prev.filter((item) => item !== target));
+      setPlayerIds((ids) => Object.fromEntries(Object.entries(ids).filter(([key]) => key !== target)));
+    } else setDoublesTeams((prev) => prev.filter((item) => item !== target));
+  };
+
+  /** People added with a tap go in under their own name, or with their handle when it is taken. */
+  const addPeople = (people: PublicProfile[]) => {
+    const { names, ids } = entriesFor(
+      people.map((profile) => ({ id: profile.id, name: nameOf(profile), handle: profile.handle })),
+      { names: singlesParticipants, ids: playerIds }
+    );
+    setSinglesParticipants(names);
+    setPlayerIds(ids);
+  };
+
+  const togglePerson = (profile: PublicProfile) => {
+    const entry = Object.keys(playerIds).find((key) => playerIds[key] === profile.id);
+    if (entry) removeParticipant(entry);
+    else addPeople([profile]);
   };
 
   const addByeSlot = () => {
@@ -610,6 +635,7 @@ export const NewTournamentScreen = () => {
         bestOfFrames,
         meetings: tournamentType === "league" ? meetings : undefined,
         participants: sourceParticipants,
+        participantIds: entryMode === "singles" ? playerIds : undefined,
         manualFixtures: manualFixturesOverride ?? (pairingMode === "manual" ? manualPairs : undefined),
       });
 
@@ -966,6 +992,10 @@ export const NewTournamentScreen = () => {
             <AppButton label="Add" onPress={onAddEntry} />
           </View>
         </View>
+
+        {entryMode === "singles" ? (
+          <QuickAddPlayers chosenIds={Object.values(playerIds)} onToggle={togglePerson} onAddMany={addPeople} />
+        ) : null}
 
         {entryMode === "singles" ? (
           singlesParticipants.length ? (

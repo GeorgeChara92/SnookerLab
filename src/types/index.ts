@@ -215,8 +215,10 @@ export interface Tournament {
   /** Match week 1's date (YYYY-MM-DD); each week after is days_between days on. */
   start_date?: string;
   days_between?: number;
-  /** Players who are app friends, by the name they are entered under. */
+  /** Players who are on Snookered (friends, clients), by the name they are entered under. */
   participant_ids?: Record<string, string>;
+  /** Who runs it. Someone else's is one the player is in: they can follow it, not change it. */
+  owner_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -381,6 +383,11 @@ export type CoachGroupsStackParamList = {
   CoachGroupForm: undefined;
   CoachGroup: { groupId: string; groupName: string };
   CoachGroupPostForm: { groupId: string };
+  /** A coach's leagues and tournaments live here too, on the same screens as a player's. */
+  NewLeague: MatchesStackParamList["NewLeague"];
+  LeagueDetail: MatchesStackParamList["LeagueDetail"];
+  NewTournament: MatchesStackParamList["NewTournament"];
+  TournamentDetail: MatchesStackParamList["TournamentDetail"];
 };
 
 export type DashboardStackParamList = {
@@ -432,6 +439,7 @@ export type MatchesStackParamList = {
           bestOfFrames: number;
           previousChampion?: string;
           autoRunDraw?: boolean;
+          participantIds?: Record<string, string>;
         };
       }
     | undefined;
@@ -440,13 +448,14 @@ export type MatchesStackParamList = {
   NewLeague:
     | {
         prefill?: {
-          name: string;
+          name?: string;
           participants: string[];
           participantIds?: Record<string, string>;
-          scoring: LeagueScoring;
-          matchLength: LeagueMatchLength;
-          frames: number;
-          meetings: number;
+          scoring?: LeagueScoring;
+          matchLength?: LeagueMatchLength;
+          frames?: number;
+          meetings?: number;
+          /** Left out for a league without dates. */
           daysBetween?: number;
           previousChampion?: string;
         };

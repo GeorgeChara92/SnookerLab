@@ -61,6 +61,8 @@ type CommunityState = {
   freeHandles: (handles: string[]) => Promise<string[]>;
   search: (query: string) => Promise<PublicProfile[]>;
   loadProfile: (id: string) => Promise<{ profile: PublicProfile | null; stats: PublicStats | null }>;
+  /** Fetches the profiles not already here (names and avatars for clients, organisers, members). */
+  ensureProfiles: (ids: string[]) => Promise<void>;
   sendRequest: (to: string) => Promise<Result>;
   accept: (friendshipId: string) => Promise<Result>;
   removeFriendship: (friendshipId: string) => Promise<Result>;
@@ -100,6 +102,10 @@ export const useCommunityStore = create<CommunityState>()(
       };
 
       return {
+        ensureProfiles: async (ids) => {
+          const have = get().profiles;
+          await loadProfiles(ids.filter((id) => id && !have[id]));
+        },
         ownerId: null,
         me: null,
         loaded: false,

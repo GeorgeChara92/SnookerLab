@@ -4,6 +4,10 @@ import { CoachGroupsListScreen } from "../screens/coach/CoachGroupsListScreen";
 import { CoachGroupFormScreen } from "../screens/coach/CoachGroupFormScreen";
 import { CoachGroupScreen } from "../screens/coach/CoachGroupScreen";
 import { CoachGroupPostFormScreen } from "../screens/coach/CoachGroupPostFormScreen";
+import { NewLeagueScreen } from "../screens/matches/NewLeagueScreen";
+import { LeagueDetailScreen } from "../screens/matches/LeagueDetailScreen";
+import { NewTournamentScreen } from "../screens/matches/NewTournamentScreen";
+import { TournamentDetailScreen } from "../screens/matches/TournamentDetailScreen";
 import type { CoachGroupsStackParamList } from "../types";
 import { useAppStackScreenOptions } from "./stackOptions";
 import { MaterialTopHeader } from "./MaterialTopHeader";
@@ -13,8 +17,9 @@ const noSecondHelp = () => null;
 
 const Stack = createNativeStackNavigator<CoachGroupsStackParamList>();
 
-/** A coach's own client groups, on their own tab: their clients, and the practice content posted
- * for them. Kept apart from the Clients tab (which is about one-to-one bookings and messaging). */
+/** A coach's own client groups, on their own tab: their clients, the practice content posted for
+ * them, and the leagues and tournaments the coach runs for them. Kept apart from the Clients tab
+ * (which is about one-to-one bookings and messaging). */
 export const CoachGroupsNavigator = () => {
   const screenOptions = useAppStackScreenOptions(false);
 
@@ -33,6 +38,10 @@ export const CoachGroupsNavigator = () => {
         options={({ route }) => ({ title: route.params.groupName })}
       />
       <Stack.Screen name="CoachGroupPostForm" component={CoachGroupPostFormScreen} options={{ title: "New post" }} />
+      <Stack.Screen name="NewLeague" component={NewLeagueScreen} options={{ title: "New League" }} />
+      <Stack.Screen name="LeagueDetail" component={LeagueDetailScreen} options={{ title: "League" }} />
+      <Stack.Screen name="NewTournament" component={NewTournamentScreen} options={{ title: "New Tournament" }} />
+      <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} options={{ title: "Tournament" }} />
     </Stack.Navigator>
   );
 };

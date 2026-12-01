@@ -9,6 +9,7 @@ import { useCommunityStore } from "../../store/communityStore";
 import { groupMembers, latestGroupPosts } from "../../features/coach/groups";
 import type { CoachGroupPost } from "../../features/coach/types";
 import { ClientAvatar, agoLabel } from "../../components/coach/CoachUI";
+import { CoachCompetitions } from "../../components/tournaments/CoachCompetitions";
 import { DISPLAY_TEXT_SCALE, FONTS, HIT_TARGET, RADIUS, SPACING } from "../../constants";
 
 import { useShallow } from "zustand/react/shallow";
@@ -157,14 +158,17 @@ export const CoachGroupsListScreen = () => {
         );
       }}
       ListFooterComponent={
-        <Pressable
-          onPress={() => navigation.navigate("CoachGroupForm")}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.newGroup, { borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
-        >
-          <MaterialCommunityIcons name="plus" size={20} color={colors.primary} />
-          <Text style={[styles.newGroupText, { color: colors.primary }]}>New group</Text>
-        </Pressable>
+        <>
+          <Pressable
+            onPress={() => navigation.navigate("CoachGroupForm")}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.newGroup, { borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
+          >
+            <MaterialCommunityIcons name="plus" size={20} color={colors.primary} />
+            <Text style={[styles.newGroupText, { color: colors.primary }]}>New group</Text>
+          </Pressable>
+          <CoachCompetitions />
+        </>
       }
     />
   );

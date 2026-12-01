@@ -2128,6 +2128,7 @@ export type Database = {
           entry_mode: string
           id: string
           match_length: string
+          member_ids: string[]
           name: string
           notes: string | null
           pairing_mode: string
@@ -2149,6 +2150,7 @@ export type Database = {
           entry_mode: string
           id?: string
           match_length?: string
+          member_ids?: string[]
           name: string
           notes?: string | null
           pairing_mode: string
@@ -2170,6 +2172,7 @@ export type Database = {
           entry_mode?: string
           id?: string
           match_length?: string
+          member_ids?: string[]
           name?: string
           notes?: string | null
           pairing_mode?: string
