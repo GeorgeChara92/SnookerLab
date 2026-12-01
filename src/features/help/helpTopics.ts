@@ -171,11 +171,29 @@ export const HELP_TOPICS = {
   tournaments: {
     title: "Tournaments",
     audience: "player",
-    purpose: "Run a knockout or a league for your club or friends, with the draw, fixtures and results kept for you.",
+    purpose: "Run a knockout for your club, your friends or your clients, with the draw, the bracket and the results kept for you.",
     steps: [
-      "Create a tournament: choose knockout or league, add the players and the format.",
-      "Snookered makes the draw and the fixtures.",
-      "Score each match. Results and the next round update automatically.",
+      "Name it, choose singles or doubles and the match length, and add the players.",
+      "Tap friends, clients or a whole coaching group to add them; they can follow it in their own app.",
+      "Make the draw at random, or pair the players yourself.",
+      "Enter each match's frame scores. Winners go through to the next round on their own.",
+    ],
+    tips: ["Running a season of matches rather than a knockout? Set up a league instead, from Matches."],
+  },
+  leagues: {
+    title: "Leagues",
+    audience: "player",
+    purpose: "Run a league over weeks: everyone plays everyone, with match weeks, a table and the best breaks.",
+    steps: [
+      "Add the players: type names, or tap friends, clients or a whole coaching group.",
+      "Choose how the league is scored: 3 for a win, a point for every frame, or your own custom points.",
+      "Choose the match length: best of, or play every frame (so a match can be drawn).",
+      "Pick how often everyone meets and when the match weeks are, weekly or every two weeks.",
+      "Enter each result frame by frame on its fixture, with each player's high break if you like.",
+    ],
+    tips: [
+      "Players added from the app follow the league in their own Matches tab, and hear when their results go in.",
+      "When a season ends, start a new one from the league: same players and settings, a fresh table.",
     ],
   },
   stats: {
@@ -455,6 +473,8 @@ export const ROUTE_TOPICS: Partial<Record<string, HelpTopicId>> = {
   RecordSnooker: "recordSnooker",
   NewTournament: "tournaments",
   TournamentDetail: "tournaments",
+  NewLeague: "leagues",
+  LeagueDetail: "leagues",
   Stats: "stats",
   // The Stats tab's own root screen is called "Dashboard".
   Dashboard: "stats",

@@ -1,6 +1,24 @@
-import type { LeagueScoring, TournamentFixture } from "../../types";
+import type { LeaguePoints, LeagueScoring, TournamentFixture } from "../../types";
 
 export const LEAGUE_POINTS = { win: 3, draw: 1, loss: 0 } as const;
+
+/** What each result is worth under a league's scoring. */
+export const pointsFor = (scoring: LeagueScoring = "match", custom?: LeaguePoints): LeaguePoints => {
+  if (scoring === "frames") return { win: 0, draw: 0, loss: 0, frame: 1 };
+  if (scoring === "custom" && custom) return custom;
+  return { ...LEAGUE_POINTS, frame: 0 };
+};
+
+/** "3 for a win, 1 for a draw", "a point a frame", "2 for a win, 1 a frame": a league's points in words. */
+export const describePoints = (points: LeaguePoints) => {
+  const parts = [
+    points.win ? `${points.win} for a win` : null,
+    points.draw ? `${points.draw} for a draw` : null,
+    points.loss ? `${points.loss} for a loss` : null,
+    points.frame ? `${points.frame === 1 ? "a point" : `${points.frame} points`} for every frame won` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : "No points";
+};
 
 export type LeagueStandingRow = {
   name: string;
@@ -17,14 +35,17 @@ export type LeagueStandingRow = {
 
 /**
  * League table. With "match" scoring (the default, and every league made before scoring could be
- * chosen) a match won is 3 points and a draw 1; with "frames" every frame won is a point. Ties are
- * broken by frame difference, then frames won, then the head-to-head result, then name.
+ * chosen) a match won is 3 points and a draw 1; with "frames" every frame won is a point; "custom"
+ * uses the organiser's own points for a win, draw, loss and each frame. Ties are broken by frame
+ * difference, then frames won, then the head-to-head result, then name.
  */
 export const computeLeagueStandings = (
   participants: string[],
   fixtures: TournamentFixture[],
-  scoring: LeagueScoring = "match"
+  scoring: LeagueScoring = "match",
+  custom?: LeaguePoints
 ): LeagueStandingRow[] => {
+  const points = pointsFor(scoring, custom);
   const table = new Map<string, LeagueStandingRow>();
   participants.forEach((name) => table.set(name, { name, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 }));
 
@@ -60,7 +81,7 @@ export const computeLeagueStandings = (
   });
 
   table.forEach((row) => {
-    row.pts = scoring === "frames" ? row.f : row.w * LEAGUE_POINTS.win + row.d * LEAGUE_POINTS.draw;
+    row.pts = row.w * points.win + row.d * points.draw + row.l * points.loss + row.f * points.frame;
   });
 
   return Array.from(table.values()).sort((x, y) => {

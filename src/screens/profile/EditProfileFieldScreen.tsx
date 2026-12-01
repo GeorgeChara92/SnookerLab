@@ -18,6 +18,7 @@ import {
   buildCuePreferenceValue,
   getCuePreferenceLabel,
   parseCuePreferenceValue,
+  type CueSetup,
   type CueSetupSelection,
 } from "../../constants/profileOptions";
 import type { ProfileStackParamList, SkillLevel } from "../../types";
@@ -63,7 +64,7 @@ export const EditProfileFieldScreen = () => {
 
   const currentValue = user?.[field as keyof typeof user] ?? "";
   const [selectedValue, setSelectedValue] = useState<string>(currentValue?.toString() ?? "");
-  const [cueSetup, setCueSetup] = useState<CueSetupSelection>(() => parseCuePreferenceValue(currentValue?.toString() ?? ""));
+  const [cueSetup, setCueSetup] = useState<CueSetup>(() => parseCuePreferenceValue(currentValue?.toString() ?? ""));
   const [activeCueField, setActiveCueField] = useState<CueFieldKey | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -172,7 +173,7 @@ export const EditProfileFieldScreen = () => {
             >
               <Text style={[styles.cueFieldLabel, { color: colors.textMuted }]}>Length</Text>
               <View style={styles.cueFieldValueRow}>
-                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueFieldConfig.lengthIn.format(cueSetup.lengthIn)}</Text>
+                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueSetup.lengthIn ? cueFieldConfig.lengthIn.format(cueSetup.lengthIn) : "Not set"}</Text>
                 <MaterialCommunityIcons name="chevron-down" size={16} color={colors.textMuted} />
               </View>
             </Pressable>
@@ -182,7 +183,7 @@ export const EditProfileFieldScreen = () => {
             >
               <Text style={[styles.cueFieldLabel, { color: colors.textMuted }]}>Ferrule</Text>
               <View style={styles.cueFieldValueRow}>
-                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueFieldConfig.ferrule.format(cueSetup.ferrule)}</Text>
+                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueSetup.ferrule ? cueFieldConfig.ferrule.format(cueSetup.ferrule) : "Not set"}</Text>
                 <MaterialCommunityIcons name="chevron-down" size={16} color={colors.textMuted} />
               </View>
             </Pressable>
@@ -194,7 +195,7 @@ export const EditProfileFieldScreen = () => {
             >
               <Text style={[styles.cueFieldLabel, { color: colors.textMuted }]}>Tip</Text>
               <View style={styles.cueFieldValueRow}>
-                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueFieldConfig.tipMm.format(cueSetup.tipMm)}</Text>
+                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueSetup.tipMm ? cueFieldConfig.tipMm.format(cueSetup.tipMm) : "Not set"}</Text>
                 <MaterialCommunityIcons name="chevron-down" size={16} color={colors.textMuted} />
               </View>
             </Pressable>
@@ -204,7 +205,7 @@ export const EditProfileFieldScreen = () => {
             >
               <Text style={[styles.cueFieldLabel, { color: colors.textMuted }]}>Weight</Text>
               <View style={styles.cueFieldValueRow}>
-                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueFieldConfig.weightOz.format(cueSetup.weightOz)}</Text>
+                <Text style={[styles.cueFieldValue, { color: colors.text }]}>{cueSetup.weightOz ? cueFieldConfig.weightOz.format(cueSetup.weightOz) : "Not set"}</Text>
                 <MaterialCommunityIcons name="chevron-down" size={16} color={colors.textMuted} />
               </View>
             </Pressable>
@@ -222,10 +223,12 @@ export const EditProfileFieldScreen = () => {
                   <View style={styles.modalBody}>
                     <Text style={[styles.modalTitle, { color: colors.text }]}>{cueFieldConfig[activeCueField].label}</Text>
                     <FlatList
-                      data={cueFieldConfig[activeCueField].options}
-                      keyExtractor={(item) => item}
+                      // "" is "Not set": any part can be left blank or cleared again.
+                      data={["", ...cueFieldConfig[activeCueField].options]}
+                      keyExtractor={(item) => item || "none"}
                       renderItem={({ item }) => {
-                        const isSelected = cueSetup[activeCueField] === item;
+                        const isSelected = (cueSetup[activeCueField] ?? "") === item;
+                        const label = item ? cueFieldConfig[activeCueField].format(item) : "Not set";
                         return (
                           <Pressable
                             style={[
@@ -237,14 +240,19 @@ export const EditProfileFieldScreen = () => {
                             ]}
                             accessibilityRole="button"
                             accessibilityState={{ selected: isSelected }}
-                            accessibilityLabel={cueFieldConfig[activeCueField].format(item)}
+                            accessibilityLabel={label}
                             onPress={() => {
-                              setCueSetup((prev) => ({ ...prev, [activeCueField]: item }));
+                              setCueSetup((prev) => {
+                                const next = { ...prev };
+                                if (item) (next as Record<string, string>)[activeCueField] = item;
+                                else delete next[activeCueField];
+                                return next;
+                              });
                               setActiveCueField(null);
                             }}
                           >
                             <Text style={[styles.modalOptionText, { color: isSelected ? colors.primary : colors.text }]}>
-                              {cueFieldConfig[activeCueField].format(item)}
+                              {label}
                             </Text>
                             {isSelected ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}
                           </Pressable>

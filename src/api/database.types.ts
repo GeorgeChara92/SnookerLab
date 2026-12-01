@@ -2137,6 +2137,10 @@ export type Database = {
           pairing_mode: string
           participant_ids: Json
           participants: string[]
+          points_draw: number | null
+          points_frame: number | null
+          points_loss: number | null
+          points_win: number | null
           previous_champion: string | null
           scoring: string
           season: string | null
@@ -2159,6 +2163,10 @@ export type Database = {
           pairing_mode: string
           participant_ids?: Json
           participants?: string[]
+          points_draw?: number | null
+          points_frame?: number | null
+          points_loss?: number | null
+          points_win?: number | null
           previous_champion?: string | null
           scoring?: string
           season?: string | null
@@ -2181,6 +2189,10 @@ export type Database = {
           pairing_mode?: string
           participant_ids?: Json
           participants?: string[]
+          points_draw?: number | null
+          points_frame?: number | null
+          points_loss?: number | null
+          points_win?: number | null
           previous_champion?: string | null
           scoring?: string
           season?: string | null

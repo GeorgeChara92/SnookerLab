@@ -18,7 +18,8 @@ import { leagueTieCount } from "../../features/tournaments/leagueSchedule";
 import { entriesFor, leagueWeekCount, weekDate } from "../../features/tournaments/league";
 import { FONTS, HIT_TARGET, RADIUS, SPACING, isSubscriptionLimitError } from "../../constants";
 import { parseDateKey, toLocalDateKey, todayKey } from "../../utils/date";
-import type { LeagueMatchLength, LeagueScoring, MatchesStackParamList } from "../../types";
+import type { LeagueMatchLength, LeaguePoints, LeagueScoring, MatchesStackParamList } from "../../types";
+import { describePoints } from "../../features/tournaments/leagueStandings";
 
 const BEST_OF = [1, 3, 5, 7, 9, 11];
 const PLAY_ALL = [2, 3, 4, 5, 6, 8, 10];
@@ -52,6 +53,11 @@ export const NewLeagueScreen = () => {
   const [playerIds, setPlayerIds] = useState<Record<string, string>>(prefill?.participantIds ?? {});
   const [typedPlayer, setTypedPlayer] = useState("");
   const [scoring, setScoring] = useState<LeagueScoring>(prefill?.scoring ?? "match");
+  // The organiser's own points, for "custom": a starting point to change.
+  const [points, setPoints] = useState<LeaguePoints>(prefill?.points ?? { win: 2, draw: 1, loss: 0, frame: 1 });
+  const setPoint = (key: keyof LeaguePoints, change: number) =>
+    setPoints((current) => ({ ...current, [key]: Math.max(0, Math.min(20, current[key] + change)) }));
+  const noPoints = scoring === "custom" && !points.win && !points.draw && !points.loss && !points.frame;
   const [length, setLength] = useState<LeagueMatchLength>(prefill?.matchLength ?? "best_of");
   const [frames, setFrames] = useState(prefill?.frames ?? 3);
   const [meetings, setMeetings] = useState(prefill?.meetings ?? 1);
@@ -117,7 +123,7 @@ export const NewLeagueScreen = () => {
   const ties = leagueTieCount(players.length, meetings);
   const weeks = leagueWeekCount(players.length, meetings);
   const lastWeek = cadence ? weekDate(startDate, cadence, weeks) : null;
-  const ready = name.trim().length > 0 && players.length >= 2 && !saving;
+  const ready = name.trim().length > 0 && players.length >= 2 && !noPoints && !saving;
 
   const create = async () => {
     if (!subscription.canCreateTournament) {
@@ -137,6 +143,7 @@ export const NewLeagueScreen = () => {
         participants: players,
         participantIds: playerIds,
         scoring,
+        points: scoring === "custom" ? points : undefined,
         matchLength: length,
         season: season.trim() || undefined,
         startDate: cadence ? startDate : undefined,
@@ -317,7 +324,7 @@ export const NewLeagueScreen = () => {
         )}
 
         {/* Points */}
-        <Text style={[styles.label, { color: colors.textMuted }]}>HOW THE TABLE IS SCORED</Text>
+        <Text style={[styles.label, { color: colors.textMuted }]}>HOW THE LEAGUE IS SCORED</Text>
         <Option
           title="Points for the result"
           detail="3 points for a win, 1 for a draw."
@@ -332,6 +339,64 @@ export const NewLeagueScreen = () => {
           selected={scoring === "frames"}
           onPress={() => setScoring("frames")}
         />
+        <Option
+          title="Custom points"
+          detail="Set your own points for a win, a draw, a loss and each frame won."
+          icon="tune-variant"
+          selected={scoring === "custom"}
+          onPress={() => setScoring("custom")}
+        />
+        {scoring === "custom" ? (
+          <View style={[styles.points, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {(
+              [
+                { key: "win", label: "A win" },
+                { key: "draw", label: "A draw" },
+                { key: "loss", label: "A loss" },
+                { key: "frame", label: "Each frame won" },
+              ] as const
+            ).map((row, index) => (
+              <View
+                key={row.key}
+                style={[
+                  styles.pointRow,
+                  index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null,
+                ]}
+              >
+                <Text style={[styles.pointLabel, { color: colors.text }]}>{row.label}</Text>
+                <Pressable
+                  onPress={() => setPoint(row.key, -1)}
+                  disabled={points[row.key] === 0}
+                  accessibilityRole="button"
+                  accessibilityLabel={`One point fewer for ${row.label.toLowerCase()}`}
+                  style={[styles.stepper, { borderColor: colors.border, opacity: points[row.key] === 0 ? 0.4 : 1 }]}
+                >
+                  <MaterialCommunityIcons name="minus" size={18} color={colors.text} />
+                </Pressable>
+                <Text
+                  style={[styles.pointValue, { color: colors.text }]}
+                  accessibilityLabel={`${points[row.key]} ${points[row.key] === 1 ? "point" : "points"} for ${row.label.toLowerCase()}`}
+                >
+                  {points[row.key]}
+                </Text>
+                <Pressable
+                  onPress={() => setPoint(row.key, 1)}
+                  disabled={points[row.key] === 20}
+                  accessibilityRole="button"
+                  accessibilityLabel={`One point more for ${row.label.toLowerCase()}`}
+                  style={[styles.stepper, { borderColor: colors.border, opacity: points[row.key] === 20 ? 0.4 : 1 }]}
+                >
+                  <MaterialCommunityIcons name="plus" size={18} color={colors.text} />
+                </Pressable>
+              </View>
+            ))}
+            <Text style={[styles.help, { color: noPoints ? colors.danger : colors.textMuted, paddingTop: SPACING.sm }]}>
+              {noPoints
+                ? "Give at least one of these some points, or the table can't rank anyone."
+                : `${describePoints(points).charAt(0).toUpperCase()}${describePoints(points).slice(1)}.`}
+            </Text>
+          </View>
+        ) : null}
 
         {/* Match length */}
         <Text style={[styles.label, { color: colors.textMuted }]}>EACH MATCH</Text>
@@ -484,6 +549,18 @@ const styles = StyleSheet.create({
   playerName: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: "700" },
   initial: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   initialText: { fontSize: 13, fontWeight: "800" },
+  points: { borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACING.md, paddingBottom: SPACING.sm },
+  pointRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: HIT_TARGET + 4 },
+  pointLabel: { flex: 1, fontSize: 15, fontWeight: "700" },
+  stepper: {
+    width: HIT_TARGET - 4,
+    height: HIT_TARGET - 4,
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pointValue: { width: 32, textAlign: "center", fontFamily: FONTS.boardHeavy, fontSize: 22 },
   option: {
     flexDirection: "row",
     alignItems: "center",

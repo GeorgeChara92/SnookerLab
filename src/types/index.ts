@@ -14,8 +14,11 @@ export type TournamentType = "knockout" | "league";
 export type TournamentEntryMode = "singles" | "doubles";
 export type TournamentPairingMode = "random" | "manual";
 export type TournamentFixtureStatus = "pending" | "completed";
-/** How a league table awards points: 3 a win and 1 a draw, or a point for every frame won. */
-export type LeagueScoring = "match" | "frames";
+/** How a league table awards points: 3 a win and 1 a draw, a point for every frame won, or the
+ *  organiser's own points (LeaguePoints). */
+export type LeagueScoring = "match" | "frames" | "custom";
+/** Points for a match won, drawn and lost, and for each frame won. */
+export type LeaguePoints = { win: number; draw: number; loss: number; frame: number };
 /** "best_of" stops once someone has won; "fixed" plays every frame, so a match can be drawn. */
 export type LeagueMatchLength = "best_of" | "fixed";
 export type LiveFrameSide = "user" | "opponent";
@@ -210,6 +213,8 @@ export interface Tournament {
   notes?: string;
   /** League only (a knockout reads the defaults). */
   scoring?: LeagueScoring;
+  /** With "custom" scoring: the organiser's points. */
+  points?: LeaguePoints;
   match_length?: LeagueMatchLength;
   season?: string;
   /** Match week 1's date (YYYY-MM-DD); each week after is days_between days on. */
@@ -452,6 +457,7 @@ export type MatchesStackParamList = {
           participants: string[];
           participantIds?: Record<string, string>;
           scoring?: LeagueScoring;
+          points?: LeaguePoints;
           matchLength?: LeagueMatchLength;
           frames?: number;
           meetings?: number;
@@ -482,7 +488,9 @@ export type CommunityStackParamList = {
    * general player profile's friends/stats/routines. */
   CoachProfile: { userId: string };
   /** The player's handle, bio and privacy; the first-time setup when `setup` is true. */
-  CommunitySettings: { setup?: boolean };
+  /** `setup`: making a profile for the first time. `welcome`: the first visit to Community, to
+   *  look over the profile the player was given at sign-up and fill in more of it. */
+  CommunitySettings: { setup?: boolean; welcome?: boolean };
   AdminReports: undefined;
   AdminCoachApplications: undefined;
   RoutineLibrary: undefined;

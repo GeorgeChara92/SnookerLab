@@ -20,9 +20,11 @@ import { useCommunityStore } from "../../store/communityStore";
 import { CommunityAvatar } from "../../components/community/CommunityAvatar";
 import { cleanHandle, handleAlternatives, handleProblem, suggestHandle } from "../../features/community/handle";
 import { containsBlockedWord } from "../../features/community/wordFilter";
+import { markWelcomed } from "../../features/community/welcome";
 import { nameOf, type Privacy } from "../../features/community/types";
 import type { CommunityStackParamList } from "../../types";
 import { FONTS, HIT_TARGET, RADIUS, SPACING } from "../../constants";
+import { getCountryByCode, getCuePreferenceLabel, getSkillLabel } from "../../constants/profileOptions";
 
 import { useShallow } from "zustand/react/shallow";
 const PRIVACY: Array<{ value: Privacy; label: string }> = [
@@ -42,6 +44,8 @@ export const CommunitySettingsScreen = () => {
   const navigation = useNavigation<NavigationProp<CommunityStackParamList>>();
   const route = useRoute<RouteProp<CommunityStackParamList, "CommunitySettings">>();
   const setup = Boolean(route.params?.setup);
+  // The first time in Community: the same page, opened to make the profile the player's own.
+  const welcome = Boolean(route.params?.welcome) && !setup;
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
@@ -73,8 +77,39 @@ export const CommunitySettingsScreen = () => {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    navigation.setOptions({ title: setup ? "Create your profile" : "Community settings" });
-  }, [navigation, setup]);
+    navigation.setOptions({
+      title: setup ? "Create your profile" : welcome ? "Your community profile" : "Community settings",
+    });
+  }, [navigation, setup, welcome]);
+
+  // Picture, level, country and cue live on the main profile; they are edited there, from here.
+  const editProfile = (screen: "AvatarPicker" | "EditProfileField", field?: "skill_level" | "country_code" | "cue_preference") =>
+    (navigation as any).navigate("ProfileModal", field ? { screen, params: { field } } : { screen });
+  const country = getCountryByCode(user?.country_code);
+  const game: Array<{ key: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; label: string; value: string; open: () => void }> = [
+    { key: "avatar", icon: "account-circle-outline", label: "Picture", value: "Change", open: () => editProfile("AvatarPicker") },
+    {
+      key: "skill",
+      icon: "star-outline",
+      label: "Level",
+      value: getSkillLabel(user?.skill_level),
+      open: () => editProfile("EditProfileField", "skill_level"),
+    },
+    {
+      key: "country",
+      icon: "flag-outline",
+      label: "Country",
+      value: country ? `${country.emoji} ${country.name}` : "Not set",
+      open: () => editProfile("EditProfileField", "country_code"),
+    },
+    {
+      key: "cue",
+      icon: "billiards-rack",
+      label: "Cue",
+      value: getCuePreferenceLabel(user?.cue_preference),
+      open: () => editProfile("EditProfileField", "cue_preference"),
+    },
+  ];
 
   const problem = handleProblem(handle);
   const bioProblem = containsBlockedWord(bio) ? "Your bio contains a word that is not allowed." : null;
@@ -118,6 +153,8 @@ export const CommunitySettingsScreen = () => {
       if (result.message.includes("taken")) setHandleState("taken");
       return;
     }
+    // Someone who has just made their profile has seen it; no need to show it again on their first visit.
+    if (setup && user?.id) void markWelcomed(user.id);
     navigation.goBack();
   };
 
@@ -164,6 +201,16 @@ export const CommunitySettingsScreen = () => {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACING.xl }]}
         keyboardShouldPersistTaps="handled"
       >
+        {welcome ? (
+          <View style={[styles.welcome, { backgroundColor: colors.board, borderColor: colors.boardRule }]}>
+            <Text style={[styles.welcomeKicker, { color: colors.boardRule }]}>WELCOME TO THE COMMUNITY</Text>
+            <Text style={[styles.welcomeText, { color: colors.boardText }]}>
+              This is how other players see you. Check your handle, add a bio and your cue, and choose who sees your
+              stats and who can message you. You can change any of it later from the settings in Community.
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.identity}>
           <CommunityAvatar
             profile={{
@@ -254,6 +301,36 @@ export const CommunitySettingsScreen = () => {
           {bioProblem ?? `${160 - bio.length} left`}
         </Text>
 
+        {setup ? null : (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Your game</Text>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {game.map((item, index) => (
+                <React.Fragment key={item.key}>
+                  {index > 0 ? <View style={[styles.divider, { backgroundColor: colors.border }]} /> : null}
+                  <Pressable
+                    onPress={item.open}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.label}: ${item.value}. Change`}
+                    style={({ pressed }) => [styles.gameRow, { opacity: pressed ? 0.7 : 1 }]}
+                  >
+                    <MaterialCommunityIcons name={item.icon} size={20} color={colors.textMuted} />
+                    <Text style={[styles.rowTitle, { color: colors.text }]}>{item.label}</Text>
+                    <Text
+                      style={[styles.gameValue, { color: item.value === "Not set" ? colors.textMuted : colors.text }]}
+                      numberOfLines={1}
+                    >
+                      {item.value}
+                    </Text>
+                    <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
+                  </Pressable>
+                </React.Fragment>
+              ))}
+            </View>
+            <Text style={[styles.note, { color: colors.textMuted }]}>Shown on your profile to other players.</Text>
+          </>
+        )}
+
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Privacy</Text>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.switchRow}>
@@ -315,7 +392,9 @@ export const CommunitySettingsScreen = () => {
           ]}
         >
           {saving ? <ActivityIndicator color={colors.onPrimary} /> : null}
-          <Text style={[styles.saveText, { color: colors.onPrimary }]}>{setup ? "Join the community" : "Save"}</Text>
+          <Text style={[styles.saveText, { color: colors.onPrimary }]}>
+            {setup ? "Join the community" : welcome ? "Done" : "Save"}
+          </Text>
         </Pressable>
 
         {!setup && blocked.length ? (
@@ -381,6 +460,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: SPACING.lg, gap: SPACING.sm },
   identity: { flexDirection: "row", alignItems: "center", gap: SPACING.md, marginBottom: SPACING.sm },
+  welcome: { borderTopWidth: 1, borderBottomWidth: 1, borderRadius: RADIUS.md, padding: SPACING.md, gap: 6, marginBottom: SPACING.md },
+  welcomeKicker: { fontFamily: FONTS.boardLabel, fontSize: 13, letterSpacing: 1.2 },
+  welcomeText: { fontSize: 14, lineHeight: 20 },
+  gameRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: HIT_TARGET },
+  gameValue: { flex: 1, minWidth: 0, fontSize: 14, textAlign: "right" },
   name: { fontSize: 20, fontWeight: "800" },
   hint: { fontSize: 13, lineHeight: 18 },
   label: { fontFamily: FONTS.boardLabel, fontSize: 13, letterSpacing: 1.2, marginTop: SPACING.md },

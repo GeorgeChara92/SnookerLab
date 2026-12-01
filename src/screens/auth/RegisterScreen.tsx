@@ -20,8 +20,8 @@ import {
   CUE_FERRULE_OPTIONS,
   CUE_TIP_OPTIONS,
   CUE_WEIGHT_OPTIONS,
-  DEFAULT_CUE_SETUP,
   buildCuePreferenceValue,
+  type CueSetup,
   type CueSetupSelection,
 } from "../../constants/profileOptions";
 import { cleanHandle, handleProblem, suggestHandle } from "../../features/community/handle";
@@ -107,7 +107,8 @@ export const RegisterScreen = ({ navigation }: Props) => {
   const [skillLevel, setSkillLevel] = useState<SkillLevel | "">("");
   const [countryCode, setCountryCode] = useState("");
   const [pickingCountry, setPickingCountry] = useState(false);
-  const [cueSetup, setCueSetup] = useState<CueSetupSelection>(DEFAULT_CUE_SETUP);
+  // Nothing is chosen for the player: a part they skip stays blank.
+  const [cueSetup, setCueSetup] = useState<CueSetup>({});
   const [activeCueField, setActiveCueField] = useState<CueFieldKey | null>(null);
 
   const [avatarSeed, setAvatarSeed] = useState<string | null>(null);
@@ -229,7 +230,7 @@ export const RegisterScreen = ({ navigation }: Props) => {
         accountType,
         skillLevel: skillLevel || undefined,
         countryCode: countryCode || undefined,
-        cuePreference: steps.includes("game") ? buildCuePreferenceValue(cueSetup) : undefined,
+        cuePreference: steps.includes("game") ? buildCuePreferenceValue(cueSetup) || undefined : undefined,
         avatarPreset: encodeAvatar({ seed: selectedSeed, outfit: "casual", ball: topBallFor(1) }),
         handle: handle || undefined,
         bio: bio || undefined,
@@ -455,13 +456,17 @@ export const RegisterScreen = ({ navigation }: Props) => {
               >
                 <Text style={[styles.cueFieldLabel, { color: colors.textMuted }]}>{CUE_FIELD_CONFIG[key].label}</Text>
                 <View style={styles.cueFieldValueRow}>
-                  <Text style={[styles.cueFieldValue, { color: colors.text }]}>{CUE_FIELD_CONFIG[key].format(cueSetup[key])}</Text>
+                  <Text style={[styles.cueFieldValue, { color: cueSetup[key] ? colors.text : colors.textMuted }]}>
+                    {cueSetup[key] ? CUE_FIELD_CONFIG[key].format(cueSetup[key]) : "Not set"}
+                  </Text>
                   <MaterialCommunityIcons name="chevron-down" size={16} color={colors.textMuted} />
                 </View>
               </Pressable>
             ))}
           </View>
-          <Text style={[styles.hint, { color: colors.textSubtle }]}>A starting point - change any of these anytime from your profile.</Text>
+          <Text style={[styles.hint, { color: colors.textSubtle }]}>
+            Optional. Leave any you are not sure of, and add them later from your profile.
+          </Text>
 
           <Modal visible={activeCueField !== null} transparent animationType="fade" onRequestClose={() => setActiveCueField(null)}>
             <Pressable style={styles.cueOverlay} onPress={() => setActiveCueField(null)} accessibilityLabel="Close">
@@ -470,14 +475,20 @@ export const RegisterScreen = ({ navigation }: Props) => {
                   <>
                     <Text style={[styles.cueModalTitle, { color: colors.text }]}>{CUE_FIELD_CONFIG[activeCueField].label}</Text>
                     <FlatList
-                      data={CUE_FIELD_CONFIG[activeCueField].options}
-                      keyExtractor={(item) => item}
+                      // "" is "Not set", so a part picked by mistake can be cleared again.
+                      data={["", ...CUE_FIELD_CONFIG[activeCueField].options]}
+                      keyExtractor={(item) => item || "none"}
                       renderItem={({ item }) => {
-                        const isSelected = cueSetup[activeCueField] === item;
+                        const isSelected = (cueSetup[activeCueField] ?? "") === item;
                         return (
                           <Pressable
                             onPress={() => {
-                              setCueSetup((prev) => ({ ...prev, [activeCueField]: item }));
+                              setCueSetup((prev) => {
+                                const next = { ...prev };
+                                if (item) (next as Record<string, string>)[activeCueField] = item;
+                                else delete next[activeCueField];
+                                return next;
+                              });
                               setActiveCueField(null);
                             }}
                             accessibilityRole="button"
@@ -485,7 +496,7 @@ export const RegisterScreen = ({ navigation }: Props) => {
                             style={[styles.cueOption, { borderColor: isSelected ? colors.primary : colors.border, backgroundColor: colors.surfaceMuted }]}
                           >
                             <Text style={[styles.cueOptionText, { color: isSelected ? colors.primary : colors.text }]}>
-                              {CUE_FIELD_CONFIG[activeCueField].format(item)}
+                              {item ? CUE_FIELD_CONFIG[activeCueField].format(item) : "Not set"}
                             </Text>
                             {isSelected ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}
                           </Pressable>

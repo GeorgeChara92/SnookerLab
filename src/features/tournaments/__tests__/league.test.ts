@@ -11,7 +11,7 @@ import {
   parseBreak,
   weekDate,
 } from "../league";
-import { computeLeagueStandings } from "../leagueStandings";
+import { computeLeagueStandings, describePoints, pointsFor } from "../leagueStandings";
 import { buildLeagueSchedule } from "../leagueSchedule";
 
 const frame = (n: number, winner: "a" | "b"): TournamentFrameScore => ({
@@ -87,6 +87,41 @@ describe("the league table", () => {
     ]);
     // Level on points, frame difference (+2 each) and frames won (5 each): Ann won the head-to-head.
     expect(table[0].name).toBe("Ann");
+  });
+});
+
+describe("custom points", () => {
+  const fixtures = [
+    fixture({ participant_a: "Ann", participant_b: "Bob", score_a: 3, score_b: 1, status: "completed" }),
+    fixture({ participant_a: "Cat", participant_b: "Ann", score_a: 2, score_b: 2, status: "completed" }),
+    fixture({ participant_a: "Bob", participant_b: "Cat", score_a: 4, score_b: 0, status: "completed" }),
+  ];
+
+  it("adds the organiser's points for results and for frames", () => {
+    const custom = { win: 2, draw: 1, loss: 0, frame: 1 };
+    const table = computeLeagueStandings(["Ann", "Bob", "Cat"], fixtures, "custom", custom);
+    // Ann: W1 D1, 5 frames = 2 + 1 + 5. Bob: W1 L1, 5 frames = 2 + 5. Cat: D1 L1, 2 frames = 1 + 2.
+    expect(table.map((row) => [row.name, row.pts])).toEqual([
+      ["Ann", 8],
+      ["Bob", 7],
+      ["Cat", 3],
+    ]);
+  });
+
+  it("can reward turning up, with points for a loss", () => {
+    const table = computeLeagueStandings(["Ann", "Bob", "Cat"], fixtures, "custom", { win: 3, draw: 2, loss: 1, frame: 0 });
+    expect(table.map((row) => row.pts)).toEqual([5, 4, 3]);
+  });
+
+  it("falls back to 3-1-0 when custom points are missing", () => {
+    expect(pointsFor("custom")).toEqual({ win: 3, draw: 1, loss: 0, frame: 0 });
+    expect(pointsFor("frames")).toEqual({ win: 0, draw: 0, loss: 0, frame: 1 });
+  });
+
+  it("puts a league's points into words", () => {
+    expect(describePoints(pointsFor("match"))).toBe("3 for a win, 1 for a draw");
+    expect(describePoints(pointsFor("frames"))).toBe("a point for every frame won");
+    expect(describePoints({ win: 2, draw: 0, loss: 0, frame: 2 })).toBe("2 for a win, 2 points for every frame won");
   });
 });
 

@@ -246,33 +246,36 @@ export type CueSetupSelection = {
   weightOz: (typeof CUE_WEIGHT_OPTIONS)[number];
 };
 
-export const DEFAULT_CUE_SETUP: CueSetupSelection = {
-  lengthIn: "57.5",
-  ferrule: "titanium",
-  tipMm: "9.5",
-  weightOz: "18.5",
+/**
+ * A player's cue, as much of it as they have told us. Every part is optional: nothing is filled in
+ * for them, so a player who skips it shows no cue at all rather than someone else's.
+ */
+export type CueSetup = Partial<CueSetupSelection>;
+
+const CUE_KEYS: Array<[keyof CueSetupSelection, string, readonly string[]]> = [
+  ["lengthIn", "len", CUE_LENGTH_OPTIONS],
+  ["ferrule", "fer", CUE_FERRULE_OPTIONS],
+  ["tipMm", "tip", CUE_TIP_OPTIONS],
+  ["weightOz", "wt", CUE_WEIGHT_OPTIONS],
+];
+
+/** "len:57.5|tip:9.5", only the parts that are set; "" when none are. */
+export const buildCuePreferenceValue = (setup: CueSetup): string =>
+  CUE_KEYS.filter(([key]) => setup[key]).map(([key, code]) => `${code}:${setup[key]}`).join("|");
+
+const decodeCueSetup = (value: string | undefined): CueSetup | null => {
+  if (!value || !/(^|\|)(len|fer|tip|wt):/.test(value)) return null;
+  const map = Object.fromEntries(value.split("|").map((entry) => entry.split(":"))) as Record<string, string>;
+  const setup: CueSetup = {};
+  CUE_KEYS.forEach(([key, code, options]) => {
+    const found = options.find((option) => option === map[code]);
+    if (found) (setup as Record<string, string>)[key] = found;
+  });
+  return Object.keys(setup).length ? setup : null;
 };
 
-const encodeCueSetup = (setup: CueSetupSelection): string => {
-  return `len:${setup.lengthIn}|fer:${setup.ferrule}|tip:${setup.tipMm}|wt:${setup.weightOz}`;
-};
-
-const decodeCueSetup = (value: string | undefined): CueSetupSelection | null => {
-  if (!value || !value.includes("len:")) return null;
-  const pairs = value.split("|").map((entry) => entry.split(":"));
-  const map = Object.fromEntries(pairs) as Record<string, string>;
-
-  const lengthIn = CUE_LENGTH_OPTIONS.find((option) => option === map.len);
-  const ferrule = CUE_FERRULE_OPTIONS.find((option) => option === map.fer);
-  const tipMm = CUE_TIP_OPTIONS.find((option) => option === map.tip);
-  const weightOz = CUE_WEIGHT_OPTIONS.find((option) => option === map.wt);
-
-  if (!lengthIn || !ferrule || !tipMm || !weightOz) return null;
-  return { lengthIn, ferrule, tipMm, weightOz };
-};
-
-export const buildCuePreferenceValue = (setup: CueSetupSelection): string => encodeCueSetup(setup);
-export const parseCuePreferenceValue = (value: string | undefined): CueSetupSelection => decodeCueSetup(value) ?? DEFAULT_CUE_SETUP;
+/** The parts of a saved cue the player set; nothing when they set none. */
+export const parseCuePreferenceValue = (value: string | undefined): CueSetup => decodeCueSetup(value) ?? {};
 
 const LEGACY_CUE_PREFERENCE_LABELS: Record<string, string> = {
   pool_cue: "Pool cue (legacy)",
@@ -290,8 +293,14 @@ export const getCuePreferenceLabel = (value: string | undefined): string => {
   if (!value) return "Not set";
   const parsed = decodeCueSetup(value);
   if (parsed) {
-    const ferruleLabel = parsed.ferrule === "brass" ? "Brass" : "Titanium";
-    return `${parsed.lengthIn} in • ${ferruleLabel} • ${parsed.tipMm} mm • ${parsed.weightOz} oz`;
+    return [
+      parsed.lengthIn ? `${parsed.lengthIn} in` : null,
+      parsed.ferrule ? (parsed.ferrule === "brass" ? "Brass" : "Titanium") : null,
+      parsed.tipMm ? `${parsed.tipMm} mm` : null,
+      parsed.weightOz ? `${parsed.weightOz} oz` : null,
+    ]
+      .filter(Boolean)
+      .join(" • ");
   }
   return LEGACY_CUE_PREFERENCE_LABELS[value] ?? value;
 };

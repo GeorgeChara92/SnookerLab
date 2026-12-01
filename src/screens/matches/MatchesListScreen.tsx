@@ -50,7 +50,7 @@ const tournamentChampion = (tournament: Tournament): string | null => {
     const finalRound = Math.max(...tournament.fixtures.map((fixture) => fixture.round_number), 1);
     return tournament.fixtures.find((fixture) => fixture.round_number === finalRound)?.winner ?? null;
   }
-  return computeLeagueStandings(tournament.participants, tournament.fixtures, tournament.scoring)[0]?.name ?? null;
+  return computeLeagueStandings(tournament.participants, tournament.fixtures, tournament.scoring, tournament.points)[0]?.name ?? null;
 };
 
 export const MatchesListScreen = () => {

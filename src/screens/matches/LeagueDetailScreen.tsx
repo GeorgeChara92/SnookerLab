@@ -15,7 +15,7 @@ import { SyncBanner } from "../../components/ui/SyncBanner";
 import { BoardPanel } from "../../components/scoreboard/Scoreboard";
 import { CommunityAvatar } from "../../components/community/CommunityAvatar";
 import { LeagueFixtureCard } from "../../components/tournaments/LeagueFixtureCard";
-import { computeLeagueStandings } from "../../features/tournaments/leagueStandings";
+import { computeLeagueStandings, describePoints, pointsFor } from "../../features/tournaments/leagueStandings";
 import { currentWeek, leagueBreaks, leagueTitle, leagueWeeks } from "../../features/tournaments/league";
 import { DISPLAY_TEXT_SCALE, FONTS, HIT_TARGET, RADIUS, SPACING } from "../../constants";
 import { parseDateKey } from "../../utils/date";
@@ -72,7 +72,7 @@ export const LeagueDetailScreen = () => {
   const length = league?.match_length ?? "best_of";
   const players = useMemo(() => (league?.participants ?? []).filter((name) => !/^BYE\b/i.test(name)), [league]);
   const standings = useMemo(
-    () => (league ? computeLeagueStandings(players, league.fixtures, scoring) : []),
+    () => (league ? computeLeagueStandings(players, league.fixtures, scoring, league.points) : []),
     [league, players, scoring]
   );
   const weeks = useMemo(
@@ -146,6 +146,7 @@ export const LeagueDetailScreen = () => {
         participants: players,
         participantIds: league.participant_ids,
         scoring,
+        points: league.points,
         matchLength: length,
         frames: league.best_of_frames,
         meetings: Math.max(1, Math.round(total / Math.max(1, (players.length * (players.length - 1)) / 2))),
@@ -208,7 +209,10 @@ export const LeagueDetailScreen = () => {
             {[
               { value: String(players.length), label: "Players" },
               { value: format, label: "Each match" },
-              { value: scoring === "frames" ? "Per frame" : "3-1-0", label: "Points" },
+              {
+                value: scoring === "frames" ? "Per frame" : scoring === "custom" ? "Custom" : "3-1-0",
+                label: "Points",
+              },
             ].map((fact) => (
               <View key={fact.label} style={styles.fact}>
                 <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.factValue, { color: colors.boardText }]} numberOfLines={1}>
@@ -300,9 +304,10 @@ export const LeagueDetailScreen = () => {
               </Pressable>
             ))}
             <Text style={[styles.note, { color: colors.textMuted }]}>
-              {scoring === "frames"
-                ? "A point for every frame won. Level players are split by frame difference, then the head-to-head."
-                : "3 points for a win, 1 for a draw. Level players are split by frame difference, then the head-to-head."}
+              {(() => {
+                const words = describePoints(pointsFor(scoring, league.points));
+                return `${words.charAt(0).toUpperCase()}${words.slice(1)}. Level players are split by frame difference, then the head-to-head.`;
+              })()}
             </Text>
           </View>
         ) : null}

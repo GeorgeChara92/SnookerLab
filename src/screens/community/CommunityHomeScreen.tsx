@@ -5,6 +5,7 @@ import { useNavigation, useRoute, type NavigationProp, type RouteProp } from "@r
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { useAuthStore } from "../../store";
 import { useCommunityStore } from "../../store/communityStore";
+import { markWelcomed, wasWelcomed } from "../../features/community/welcome";
 import { splitBadges, useChatBadges } from "../../store/chatStore";
 import { useTourNewsStore } from "../../store/tourNewsStore";
 import { ProTourTicker } from "../../components/tour/ProTourTicker";
@@ -53,6 +54,22 @@ export const CommunityHomeScreen = () => {
   const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // The first time in Community, open the profile the player was given at sign-up, so they can
+  // make it theirs: handle, bio, cue, privacy.
+  const hasHandle = Boolean(me?.handle);
+  useEffect(() => {
+    if (!userId || !hasHandle) return;
+    let cancelled = false;
+    void wasWelcomed(userId).then((welcomed) => {
+      if (cancelled || welcomed) return;
+      void markWelcomed(userId);
+      navigation.navigate("CommunitySettings", { welcome: true });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, hasHandle, navigation]);
 
   // The search box sits under the whole header, so the keyboard would cover it. When the keyboard
   // comes up for it, scroll it to near the top, with room below for the results.

@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { safeStorage } from "../utils/storage";
 import {
   LeagueMatchLength,
+  LeaguePoints,
   LeagueScoring,
   Tournament,
   TournamentEntryMode,
@@ -41,6 +42,8 @@ type CreateTournamentInput = {
   manualFixtures?: Array<{ participantA: string; participantB: string }>;
   /** League only. */
   scoring?: LeagueScoring;
+  /** With "custom" scoring. */
+  points?: LeaguePoints;
   matchLength?: LeagueMatchLength;
   season?: string;
   startDate?: string;
@@ -156,7 +159,7 @@ const getTournamentChampion = (tournament: Tournament): string | null => {
     return finalFixture?.winner ?? null;
   }
 
-  return computeLeagueStandings(tournament.participants, tournament.fixtures, tournament.scoring)[0]?.name ?? null;
+  return computeLeagueStandings(tournament.participants, tournament.fixtures, tournament.scoring, tournament.points)[0]?.name ?? null;
 };
 
 const mapTournamentRow = (row: any, fixtures: TournamentFixture[]): Tournament => ({
@@ -173,7 +176,16 @@ const mapTournamentRow = (row: any, fixtures: TournamentFixture[]): Tournament =
   status: row.status,
   previous_champion: row.previous_champion ?? undefined,
   notes: row.notes ?? undefined,
-  scoring: row.scoring === "frames" ? "frames" : "match",
+  scoring: row.scoring === "frames" || row.scoring === "custom" ? row.scoring : "match",
+  points:
+    row.scoring === "custom"
+      ? {
+          win: row.points_win ?? 0,
+          draw: row.points_draw ?? 0,
+          loss: row.points_loss ?? 0,
+          frame: row.points_frame ?? 0,
+        }
+      : undefined,
   match_length: row.match_length === "fixed" ? "fixed" : "best_of",
   season: row.season ?? undefined,
   start_date: row.start_date ?? undefined,
@@ -223,6 +235,14 @@ export const useTournamentsStore = create<TournamentsState>()(
             ...(input.tournamentType === "league"
               ? {
                   scoring: input.scoring ?? "match",
+                  ...(input.scoring === "custom" && input.points
+                    ? {
+                        points_win: input.points.win,
+                        points_draw: input.points.draw,
+                        points_loss: input.points.loss,
+                        points_frame: input.points.frame,
+                      }
+                    : {}),
                   match_length: input.matchLength ?? "best_of",
                   season: input.season?.trim() || null,
                   start_date: input.startDate ?? null,
@@ -332,6 +352,7 @@ export const useTournamentsStore = create<TournamentsState>()(
             : existing.notes,
           previousChampion: previousChampion ?? undefined,
           scoring: existing.scoring,
+          points: existing.points,
           matchLength: existing.match_length,
           season: existing.season,
           startDate: existing.start_date,
