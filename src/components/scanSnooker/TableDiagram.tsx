@@ -85,6 +85,8 @@ const TAP_SLOP = 6;
  * the thumb: what the player sees is where the ball goes.
  */
 const DRAG_LIFT_PX = 56;
+/** The outline every ball is drawn with. */
+const BALL_BORDER = 1;
 
 type View2 = { zoom: number; panX: number; panY: number };
 const FULL_VIEW: View2 = { zoom: 1, panX: 0, panY: 0 };
@@ -786,7 +788,14 @@ export const TableDiagram = ({
                       style={[
                         styles.abs,
                         styles.selected,
-                        { left: -5, top: -5, width: fit.d + 10, height: fit.d + 10, borderRadius: (fit.d + 10) / 2 },
+                        // A child is placed from inside the ball's own border, so step out by that too.
+                        {
+                          left: -5 - BALL_BORDER,
+                          top: -5 - BALL_BORDER,
+                          width: fit.d + 10,
+                          height: fit.d + 10,
+                          borderRadius: (fit.d + 10) / 2,
+                        },
                       ]}
                     />
                   ) : null}
@@ -840,7 +849,7 @@ const styles = StyleSheet.create({
   pocket: { backgroundColor: "#030605" },
   spot: { width: 4, height: 4, borderRadius: 2, backgroundColor: SPOT },
   ball: {
-    borderWidth: 1,
+    borderWidth: BALL_BORDER,
     shadowColor: "#000000",
     shadowOpacity: 0.45,
     shadowRadius: 2,

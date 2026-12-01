@@ -439,7 +439,13 @@ export const useCoachStore = create<CoachState>()((set, get) => ({
 
   searchCoaches: async (query) => {
     const text = query.trim().replace(/^@/, "").replace(/[%_,()]/g, "");
-    let request = supabase.from("profiles").select(PROFILE_COLUMNS).eq("is_coach", true).limit(50);
+    // A coach can be left out of the list (coach_listed, 20261201_0002) and still use coach mode.
+    let request = supabase
+      .from("profiles")
+      .select(PROFILE_COLUMNS)
+      .eq("is_coach", true)
+      .eq("coach_listed", true)
+      .limit(50);
     if (text.length >= 2) {
       request = request.or(
         `handle.ilike.%${text}%,display_name.ilike.%${text}%,coach_location.ilike.%${text}%`

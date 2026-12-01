@@ -1557,6 +1557,7 @@ export type Database = {
           coach_experience: string | null
           coach_lat: number | null
           coach_lng: number | null
+          coach_listed: boolean
           coach_location: string | null
           coach_qualifications: string[]
           country_code: string | null
@@ -1592,6 +1593,7 @@ export type Database = {
           coach_experience?: string | null
           coach_lat?: number | null
           coach_lng?: number | null
+          coach_listed?: boolean
           coach_location?: string | null
           coach_qualifications?: string[]
           country_code?: string | null
@@ -1627,6 +1629,7 @@ export type Database = {
           coach_experience?: string | null
           coach_lat?: number | null
           coach_lng?: number | null
+          coach_listed?: boolean
           coach_location?: string | null
           coach_qualifications?: string[]
           country_code?: string | null
