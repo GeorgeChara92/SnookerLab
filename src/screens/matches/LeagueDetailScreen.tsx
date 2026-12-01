@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -187,259 +187,269 @@ export const LeagueDetailScreen = () => {
       : [];
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACING.xl }]}
+    // Results are typed into the fixture cards, so the keyboard must not cover the one being filled in.
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={90}
     >
-      {/* The league */}
-      <BoardPanel kicker={league.season ? `LEAGUE · ${league.season.toUpperCase()}` : "LEAGUE"} aside={`${done}/${total} PLAYED`}>
-        <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.title, { color: colors.boardText }]} numberOfLines={2}>
-          {league.name}
-        </Text>
-        <View style={styles.facts}>
-          {[
-            { value: String(players.length), label: "Players" },
-            { value: format, label: "Each match" },
-            { value: scoring === "frames" ? "Per frame" : "3-1-0", label: "Points" },
-          ].map((fact) => (
-            <View key={fact.label} style={styles.fact}>
-              <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.factValue, { color: colors.boardText }]} numberOfLines={1}>
-                {fact.value}
-              </Text>
-              <Text style={[styles.factLabel, { color: colors.boardMuted }]}>{fact.label}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={[styles.track, { backgroundColor: colors.boardMuted + "40" }]}>
-          <View style={[styles.fill, { width: `${total ? (done / total) * 100 : 0}%`, backgroundColor: colors.boardRule }]} />
-        </View>
-        {followed ? (
-          <Text style={[styles.factLabel, { color: colors.boardMuted, marginTop: SPACING.sm }]}>
-            Run by {organiser ? nameOf(organiser) : "another player"}. You can follow it here; they enter the results.
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACING.xl }]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        {/* The league */}
+        <BoardPanel kicker={league.season ? `LEAGUE · ${league.season.toUpperCase()}` : "LEAGUE"} aside={`${done}/${total} PLAYED`}>
+          <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.title, { color: colors.boardText }]} numberOfLines={2}>
+            {league.name}
           </Text>
-        ) : null}
-        {champion ? (
-          <View style={styles.champion}>
-            <MaterialCommunityIcons name="trophy" size={18} color={colors.boardRule} />
-            <Text style={[styles.championText, { color: colors.boardText }]}>{champion} wins {leagueTitle(league.name, league.season)}</Text>
-          </View>
-        ) : league.previous_champion ? (
-          <Text style={[styles.factLabel, { color: colors.boardMuted, marginTop: SPACING.sm }]}>
-            Last season&apos;s champion: {league.previous_champion}
-          </Text>
-        ) : null}
-      </BoardPanel>
-
-      <SyncBanner scope="tournaments" noun="result" />
-
-      {/* Tabs */}
-      <View style={[styles.segment, { backgroundColor: colors.surfaceMuted }]}>
-        {(
-          [
-            { value: "table", label: "Table" },
-            { value: "fixtures", label: "Fixtures" },
-            { value: "breaks", label: "Breaks" },
-          ] as const
-        ).map((option) => {
-          const selected = tab === option.value;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => setTab(option.value)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              style={[styles.segmentItem, selected ? { backgroundColor: colors.surface } : null]}
-            >
-              <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {tab === "table" ? (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.tableRow}>
-            <Text style={[styles.pos, { color: colors.textMuted }]}>#</Text>
-            <Text style={[styles.tableHeadName, { color: colors.textMuted }]}>Player</Text>
-            {["P", "W", "D", "L", "F", "A"].map((head) => (
-              <Text key={head} style={[styles.cell, styles.head, { color: colors.textMuted }]}>
-                {head}
-              </Text>
+          <View style={styles.facts}>
+            {[
+              { value: String(players.length), label: "Players" },
+              { value: format, label: "Each match" },
+              { value: scoring === "frames" ? "Per frame" : "3-1-0", label: "Points" },
+            ].map((fact) => (
+              <View key={fact.label} style={styles.fact}>
+                <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.factValue, { color: colors.boardText }]} numberOfLines={1}>
+                  {fact.value}
+                </Text>
+                <Text style={[styles.factLabel, { color: colors.boardMuted }]}>{fact.label}</Text>
+              </View>
             ))}
-            <Text style={[styles.pts, styles.head, { color: colors.textMuted }]}>Pts</Text>
           </View>
-          {standings.map((row, index) => (
-            <Pressable
-              key={row.name}
-              onPress={canOpenPlayer(row.name) ? () => openPlayer(row.name) : undefined}
-              disabled={!canOpenPlayer(row.name)}
-              accessibilityRole={canOpenPlayer(row.name) ? "button" : "text"}
-              accessibilityLabel={`${index + 1}, ${row.name}: played ${row.p}, won ${row.w}, drawn ${row.d}, lost ${row.l}, frames ${row.f} for ${row.a} against, ${row.pts} points`}
-              style={[
-                styles.tableRow,
-                { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-                index === 0 && row.p > 0 ? { backgroundColor: colors.primary + "12" } : null,
-              ]}
-            >
-              <Text style={[styles.pos, { color: index === 0 && row.p > 0 ? colors.primary : colors.textMuted }]}>{index + 1}</Text>
-              <View style={styles.tableName}>{renderName(row.name, index === 0 && row.p > 0, 22)}</View>
-              {[row.p, row.w, row.d, row.l, row.f, row.a].map((value, cell) => (
-                <Text key={cell} style={[styles.cell, { color: colors.text }]}>
-                  {value}
+          <View style={[styles.track, { backgroundColor: colors.boardMuted + "40" }]}>
+            <View style={[styles.fill, { width: `${total ? (done / total) * 100 : 0}%`, backgroundColor: colors.boardRule }]} />
+          </View>
+          {followed ? (
+            <Text style={[styles.factLabel, { color: colors.boardMuted, marginTop: SPACING.sm }]}>
+              Run by {organiser ? nameOf(organiser) : "another player"}. You can follow it here; they enter the results.
+            </Text>
+          ) : null}
+          {champion ? (
+            <View style={styles.champion}>
+              <MaterialCommunityIcons name="trophy" size={18} color={colors.boardRule} />
+              <Text style={[styles.championText, { color: colors.boardText }]}>{champion} wins {leagueTitle(league.name, league.season)}</Text>
+            </View>
+          ) : league.previous_champion ? (
+            <Text style={[styles.factLabel, { color: colors.boardMuted, marginTop: SPACING.sm }]}>
+              Last season&apos;s champion: {league.previous_champion}
+            </Text>
+          ) : null}
+        </BoardPanel>
+
+        <SyncBanner scope="tournaments" noun="result" />
+
+        {/* Tabs */}
+        <View style={[styles.segment, { backgroundColor: colors.surfaceMuted }]}>
+          {(
+            [
+              { value: "table", label: "Table" },
+              { value: "fixtures", label: "Fixtures" },
+              { value: "breaks", label: "Breaks" },
+            ] as const
+          ).map((option) => {
+            const selected = tab === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => setTab(option.value)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                style={[styles.segmentItem, selected ? { backgroundColor: colors.surface } : null]}
+              >
+                <Text style={[styles.segmentText, { color: selected ? colors.text : colors.textMuted }]}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {tab === "table" ? (
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.tableRow}>
+              <Text style={[styles.pos, { color: colors.textMuted }]}>#</Text>
+              <Text style={[styles.tableHeadName, { color: colors.textMuted }]}>Player</Text>
+              {["P", "W", "D", "L", "F", "A"].map((head) => (
+                <Text key={head} style={[styles.cell, styles.head, { color: colors.textMuted }]}>
+                  {head}
                 </Text>
               ))}
-              <Text style={[styles.pts, { color: colors.text }]}>{row.pts}</Text>
-            </Pressable>
-          ))}
-          <Text style={[styles.note, { color: colors.textMuted }]}>
-            {scoring === "frames"
-              ? "A point for every frame won. Level players are split by frame difference, then the head-to-head."
-              : "3 points for a win, 1 for a draw. Level players are split by frame difference, then the head-to-head."}
-          </Text>
-        </View>
-      ) : null}
-
-      {tab === "fixtures" ? (
-        <>
-          {/* Whose matches */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
-            {[null, ...players].map((name) => {
-              const selected = player === name;
-              return (
-                <Pressable
-                  key={name ?? "everyone"}
-                  onPress={() => setPlayer(name)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  style={[
-                    styles.pill,
-                    { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border },
-                  ]}
-                >
-                  <Text style={[styles.pillText, { color: selected ? colors.onPrimary : colors.text }]} numberOfLines={1}>
-                    {name ?? "This week"}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          {/* Which week */}
-          {!player && weeks.length > 1 ? (
-            <View style={styles.weekNav}>
+              <Text style={[styles.pts, styles.head, { color: colors.textMuted }]}>Pts</Text>
+            </View>
+            {standings.map((row, index) => (
               <Pressable
-                onPress={() => shownWeek && setWeek(Math.max(1, shownWeek - 1))}
-                disabled={!shownWeek || shownWeek <= weeks[0].round}
-                accessibilityRole="button"
-                accessibilityLabel="Previous week"
-                style={[styles.weekArrow, { borderColor: colors.border, opacity: shownWeek && shownWeek > weeks[0].round ? 1 : 0.4 }]}
-              >
-                <MaterialCommunityIcons name="chevron-left" size={22} color={colors.text} />
-              </Pressable>
-              <View style={styles.weekLabel}>
-                <Text style={[styles.weekTitle, { color: colors.text }]}>
-                  Week {shownWeek} of {weeks.length}
-                </Text>
-                {thisWeek?.date ? (
-                  <Text style={[styles.weekDate, { color: colors.textMuted }]}>{longDate(thisWeek.date)}</Text>
-                ) : null}
-              </View>
-              <Pressable
-                onPress={() => shownWeek && setWeek(Math.min(weeks[weeks.length - 1].round, shownWeek + 1))}
-                disabled={!shownWeek || shownWeek >= weeks[weeks.length - 1].round}
-                accessibilityRole="button"
-                accessibilityLabel="Next week"
+                key={row.name}
+                onPress={canOpenPlayer(row.name) ? () => openPlayer(row.name) : undefined}
+                disabled={!canOpenPlayer(row.name)}
+                accessibilityRole={canOpenPlayer(row.name) ? "button" : "text"}
+                accessibilityLabel={`${index + 1}, ${row.name}: played ${row.p}, won ${row.w}, drawn ${row.d}, lost ${row.l}, frames ${row.f} for ${row.a} against, ${row.pts} points`}
                 style={[
-                  styles.weekArrow,
-                  { borderColor: colors.border, opacity: shownWeek && shownWeek < weeks[weeks.length - 1].round ? 1 : 0.4 },
+                  styles.tableRow,
+                  { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                  index === 0 && row.p > 0 ? { backgroundColor: colors.primary + "12" } : null,
                 ]}
               >
-                <MaterialCommunityIcons name="chevron-right" size={22} color={colors.text} />
-              </Pressable>
-            </View>
-          ) : null}
-
-          {fixturesShown.map((item) => (
-            <View key={item.round} style={styles.week}>
-              {player ? (
-                <Text style={[styles.weekHeading, { color: colors.textMuted }]}>
-                  WEEK {item.round}
-                  {item.date ? ` · ${shortDate(item.date).toUpperCase()}` : ""}
-                </Text>
-              ) : null}
-              {item.fixtures.map((fixture) => (
-                <LeagueFixtureCard
-                  key={fixture.id}
-                  fixture={fixture}
-                  length={length}
-                  onSave={save(fixture.id)}
-                  renderName={(name, emphasis) => renderName(name, emphasis)}
-                  readOnly={followed}
-                />
-              ))}
-            </View>
-          ))}
-          {!player && thisWeek && players.length % 2 === 1 ? (
-            <Text style={[styles.note, { color: colors.textMuted }]}>
-              {players.find((name) => !thisWeek.fixtures.some((f) => f.participant_a === name || f.participant_b === name))} sits
-              this week out.
-            </Text>
-          ) : null}
-        </>
-      ) : null}
-
-      {tab === "breaks" ? (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {breaks.length ? (
-            breaks.slice(0, 20).map((made, index) => (
-              <View
-                key={`${made.fixtureId}-${made.player}`}
-                style={[styles.breakRow, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null]}
-              >
-                <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.breakPoints, { color: index === 0 ? colors.primary : colors.text }]}>
-                  {made.points}
-                </Text>
-                <View style={styles.breakWho}>
-                  {renderName(made.player, index === 0, 22)}
-                  <Text style={[styles.breakMeta, { color: colors.textMuted }]} numberOfLines={1}>
-                    v {made.opponent} · Week {made.round}
+                <Text style={[styles.pos, { color: index === 0 && row.p > 0 ? colors.primary : colors.textMuted }]}>{index + 1}</Text>
+                <View style={styles.tableName}>{renderName(row.name, index === 0 && row.p > 0, 22)}</View>
+                {[row.p, row.w, row.d, row.l, row.f, row.a].map((value, cell) => (
+                  <Text key={cell} style={[styles.cell, { color: colors.text }]}>
+                    {value}
                   </Text>
-                </View>
-              </View>
-            ))
-          ) : (
-            <Text style={[styles.empty, { color: colors.textMuted }]}>
-              No breaks yet. Add each player&apos;s highest break when you enter a result, and the best of them show here.
+                ))}
+                <Text style={[styles.pts, { color: colors.text }]}>{row.pts}</Text>
+              </Pressable>
+            ))}
+            <Text style={[styles.note, { color: colors.textMuted }]}>
+              {scoring === "frames"
+                ? "A point for every frame won. Level players are split by frame difference, then the head-to-head."
+                : "3 points for a win, 1 for a draw. Level players are split by frame difference, then the head-to-head."}
             </Text>
-          )}
-        </View>
-      ) : null}
+          </View>
+        ) : null}
 
-      {/* What next: the organiser's to decide */}
-      {followed ? null : (
-        <>
-          <Pressable
-            onPress={newSeason}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.secondary,
-              { borderColor: finished ? colors.primary : colors.border, backgroundColor: pressed ? colors.surfaceMuted : colors.surface },
-            ]}
-          >
-            <MaterialCommunityIcons name="calendar-refresh-outline" size={20} color={finished ? colors.primary : colors.text} />
-            <Text style={[styles.secondaryText, { color: finished ? colors.primary : colors.text }]}>Start a new season</Text>
-          </Pressable>
-          <Pressable onPress={confirmDelete} accessibilityRole="button" style={styles.delete}>
-            <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.danger} />
-            <Text style={[styles.deleteText, { color: colors.danger }]}>Delete league</Text>
-          </Pressable>
-        </>
-      )}
-    </ScrollView>
+        {tab === "fixtures" ? (
+          <>
+            {/* Whose matches */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+              {[null, ...players].map((name) => {
+                const selected = player === name;
+                return (
+                  <Pressable
+                    key={name ?? "everyone"}
+                    onPress={() => setPlayer(name)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    style={[
+                      styles.pill,
+                      { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border },
+                    ]}
+                  >
+                    <Text style={[styles.pillText, { color: selected ? colors.onPrimary : colors.text }]} numberOfLines={1}>
+                      {name ?? "This week"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Which week */}
+            {!player && weeks.length > 1 ? (
+              <View style={styles.weekNav}>
+                <Pressable
+                  onPress={() => shownWeek && setWeek(Math.max(1, shownWeek - 1))}
+                  disabled={!shownWeek || shownWeek <= weeks[0].round}
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous week"
+                  style={[styles.weekArrow, { borderColor: colors.border, opacity: shownWeek && shownWeek > weeks[0].round ? 1 : 0.4 }]}
+                >
+                  <MaterialCommunityIcons name="chevron-left" size={22} color={colors.text} />
+                </Pressable>
+                <View style={styles.weekLabel}>
+                  <Text style={[styles.weekTitle, { color: colors.text }]}>
+                    Week {shownWeek} of {weeks.length}
+                  </Text>
+                  {thisWeek?.date ? (
+                    <Text style={[styles.weekDate, { color: colors.textMuted }]}>{longDate(thisWeek.date)}</Text>
+                  ) : null}
+                </View>
+                <Pressable
+                  onPress={() => shownWeek && setWeek(Math.min(weeks[weeks.length - 1].round, shownWeek + 1))}
+                  disabled={!shownWeek || shownWeek >= weeks[weeks.length - 1].round}
+                  accessibilityRole="button"
+                  accessibilityLabel="Next week"
+                  style={[
+                    styles.weekArrow,
+                    { borderColor: colors.border, opacity: shownWeek && shownWeek < weeks[weeks.length - 1].round ? 1 : 0.4 },
+                  ]}
+                >
+                  <MaterialCommunityIcons name="chevron-right" size={22} color={colors.text} />
+                </Pressable>
+              </View>
+            ) : null}
+
+            {fixturesShown.map((item) => (
+              <View key={item.round} style={styles.week}>
+                {player ? (
+                  <Text style={[styles.weekHeading, { color: colors.textMuted }]}>
+                    WEEK {item.round}
+                    {item.date ? ` · ${shortDate(item.date).toUpperCase()}` : ""}
+                  </Text>
+                ) : null}
+                {item.fixtures.map((fixture) => (
+                  <LeagueFixtureCard
+                    key={fixture.id}
+                    fixture={fixture}
+                    length={length}
+                    onSave={save(fixture.id)}
+                    renderName={(name, emphasis) => renderName(name, emphasis)}
+                    readOnly={followed}
+                  />
+                ))}
+              </View>
+            ))}
+            {!player && thisWeek && players.length % 2 === 1 ? (
+              <Text style={[styles.note, { color: colors.textMuted }]}>
+                {players.find((name) => !thisWeek.fixtures.some((f) => f.participant_a === name || f.participant_b === name))} sits
+                this week out.
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+
+        {tab === "breaks" ? (
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {breaks.length ? (
+              breaks.slice(0, 20).map((made, index) => (
+                <View
+                  key={`${made.fixtureId}-${made.player}`}
+                  style={[styles.breakRow, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null]}
+                >
+                  <Text maxFontSizeMultiplier={DISPLAY_TEXT_SCALE} style={[styles.breakPoints, { color: index === 0 ? colors.primary : colors.text }]}>
+                    {made.points}
+                  </Text>
+                  <View style={styles.breakWho}>
+                    {renderName(made.player, index === 0, 22)}
+                    <Text style={[styles.breakMeta, { color: colors.textMuted }]} numberOfLines={1}>
+                      v {made.opponent} · Week {made.round}
+                    </Text>
+                  </View>
+                </View>
+              ))
+            ) : (
+              <Text style={[styles.empty, { color: colors.textMuted }]}>
+                No breaks yet. Add each player&apos;s highest break when you enter a result, and the best of them show here.
+              </Text>
+            )}
+          </View>
+        ) : null}
+
+        {/* What next: the organiser's to decide */}
+        {followed ? null : (
+          <>
+            <Pressable
+              onPress={newSeason}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.secondary,
+                { borderColor: finished ? colors.primary : colors.border, backgroundColor: pressed ? colors.surfaceMuted : colors.surface },
+              ]}
+            >
+              <MaterialCommunityIcons name="calendar-refresh-outline" size={20} color={finished ? colors.primary : colors.text} />
+              <Text style={[styles.secondaryText, { color: finished ? colors.primary : colors.text }]}>Start a new season</Text>
+            </Pressable>
+            <Pressable onPress={confirmDelete} accessibilityRole="button" style={styles.delete}>
+              <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.danger} />
+              <Text style={[styles.deleteText, { color: colors.danger }]}>Delete league</Text>
+            </Pressable>
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   content: { padding: SPACING.lg, gap: SPACING.md },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACING.sm, padding: SPACING.xl },
   missingText: { fontSize: 15 },

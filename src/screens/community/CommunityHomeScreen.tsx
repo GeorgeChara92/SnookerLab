@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation, useRoute, type NavigationProp, type RouteProp } from "@react-navigation/native";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -53,6 +53,19 @@ export const CommunityHomeScreen = () => {
   const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // The search box sits under the whole header, so the keyboard would cover it. When the keyboard
+  // comes up for it, scroll it to near the top, with room below for the results.
+  const findList = useRef<FlatList<PublicProfile>>(null);
+  const searchY = useRef(0);
+  const searchFocused = useRef(false);
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      if (!searchFocused.current) return;
+      findList.current?.scrollToOffset({ offset: Math.max(0, searchY.current - SPACING.sm), animated: true });
+    });
+    return () => sub.remove();
+  }, []);
 
   const otherOf = (requester: string, addressee: string) => (requester === userId ? addressee : requester);
   const friends = useMemo(
@@ -348,11 +361,23 @@ export const CommunityHomeScreen = () => {
       </View>
 
       {segment === "find" ? (
-        <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          // Where it sits in the list: the header's own position (after the list's top padding) plus this.
+          onLayout={(event) => {
+            searchY.current = SPACING.lg + event.nativeEvent.layout.y;
+          }}
+          style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
           <MaterialCommunityIcons name="magnify" size={20} color={colors.textMuted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
+            onFocus={() => {
+              searchFocused.current = true;
+            }}
+            onBlur={() => {
+              searchFocused.current = false;
+            }}
             placeholder="Search by name or @handle"
             placeholderTextColor={colors.textMuted}
             style={[styles.searchInput, { color: colors.text }]}
@@ -465,9 +490,13 @@ export const CommunityHomeScreen = () => {
     return (
       <FlatList
         key="find"
+        ref={findList}
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        // Room for the keyboard below the content, so the box can scroll up above it.
+        automaticallyAdjustKeyboardInsets
         data={results}
         keyExtractor={(profile) => profile.id}
         ListHeaderComponent={header}
